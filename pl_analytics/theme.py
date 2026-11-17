@@ -72,8 +72,9 @@ pio.templates["premier_league"] = go.layout.Template(
         paper_bgcolor="white", plot_bgcolor="white", colorway=PL_COLORWAY,
         margin=dict(l=60, r=30, t=110, b=60),
         xaxis=dict(showgrid=False, linecolor=PL["purple"], linewidth=2, ticks="outside",
-                   tickcolor=PL["purple"], zeroline=False, title=dict(standoff=12)),
-        yaxis=dict(gridcolor=PL["grid"], zeroline=False, linecolor=PL["grid"], title=dict(standoff=12)),
+                   tickcolor=PL["purple"], zeroline=False, title=dict(standoff=12), automargin=True),
+        # automargin grows the margin to fit long tick labels (player names) instead of cutting them off
+        yaxis=dict(gridcolor=PL["grid"], zeroline=False, linecolor=PL["grid"], title=dict(standoff=12), automargin=True),
         legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0, bgcolor="rgba(0,0,0,0)"),
         hoverlabel=dict(bgcolor=PL["purple"], bordercolor=PL["pink"],
                         font=dict(family=PL_FONT, color="white", size=12)),
