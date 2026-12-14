@@ -15,8 +15,13 @@ SEARCH_MIN_POINTS = 50          # charts with at least this many named players g
 PLOTLY_CDN =f"https://cdn.jsdelivr.net/npm/plotly.js-dist-min@{plotly.offline.get_plotlyjs_version()}/plotly.min.js"
 
 
-def write_dashboard(sections, path, title, subtitle="", author=""):
-    """Write `sections` = {tab name: [(caption, plotly figure), ...]} as a tabbed HTML page. Returns the path."""
+def write_dashboard(sections, path, title, subtitle="", author="", links=(), note=""):
+    """Write `sections` = {tab name: [(caption, plotly figure), ...]} as a tabbed HTML page. Returns the path.
+
+    links = [(label, href), ...] are shown under the title (e.g. to a sister page); note is a small line of
+    text above the tabs, such as when the page was last updated.
+    """
+    link_html = " · ".join(f'<a href="{html.escape(href)}">{html.escape(label)}</a>' for label, href in links)
     tabs, panels = [], []
     for i, (name, figures) in enumerate(sections.items()):
         tab_id = f"tab{i}"
@@ -40,6 +45,8 @@ def write_dashboard(sections, path, title, subtitle="", author=""):
   header h1 {{ margin: 0 0 6px; font-size: clamp(22px, 4vw, 34px); }}
   header p {{ margin: 0 0 4px; opacity: .9; }}
   header .author {{ color: var(--cyan); font-weight: 700; letter-spacing: .04em; }}
+  header .links a {{ color: var(--green); font-weight: 700; }}
+  header .note {{ font-size: 13px; opacity: .8; }}
   nav {{ display: flex; gap: 6px; flex-wrap: wrap; margin-top: 18px; }}
   .tab {{ border: 0; border-radius: 8px 8px 0 0; padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer;
           background: rgba(255,255,255,.12); color: white; }}
@@ -62,6 +69,8 @@ def write_dashboard(sections, path, title, subtitle="", author=""):
   <h1>{html.escape(title)}</h1>
   <p>{html.escape(subtitle)}</p>
   {f'<p class="author">{html.escape(author)}</p>' if author else ''}
+  {f'<p class="links">{link_html}</p>' if link_html else ''}
+  {f'<p class="note">{html.escape(note)}</p>' if note else ''}
   <nav>{''.join(tabs)}</nav>
 </header>
 <main>{''.join(panels)}</main>
