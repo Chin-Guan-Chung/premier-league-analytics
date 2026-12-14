@@ -124,7 +124,7 @@ def write_dashboard(sections, path, title, subtitle="", author="", links=(), not
           if (!hit(n)) return;
           idx.push(j);
           // Charts with one point per player-season carry the season first in customdata, e.g. "2023-24"
-          const season = Array.isArray(t.customdata?.[j]) && /^\d{{4}}[-/]\d{{2}}$/.test(t.customdata[j][0]) ? t.customdata[j][0] : '';
+          const season = Array.isArray(t.customdata?.[j]) && /^\\d{{4}}[-/]\\d{{2}}$/.test(t.customdata[j][0]) ? t.customdata[j][0] : '';
           hits.push({{name: season ? `${{n}} · ${{season}}` : n, x: t.x[j], y: t.y[j], xaxis: t.xaxis, yaxis: t.yaxis}});
         }});
         selected.push(q ? idx : null);              // null = no selection, every point at full strength
