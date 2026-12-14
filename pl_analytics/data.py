@@ -37,15 +37,33 @@ PLAYER_BASE_FEATURES = [
 
 
 # ── Small helpers ────────────────────────────────────────────────────────────
-def read_csv_cached(url, cache_name, **kwargs):
-    """Download a CSV once, cache it in ./data_cache, then always read from the cache."""
+HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 PremierLeagueResearchNotebook/1.0"}
+
+
+def download_cached(url, cache_name, refresh=False):
+    """Return the path of a cached download, fetching it if it is missing or `refresh` is True.
+
+    Finished seasons never change, so they are downloaded once. A season in progress changes every week, so
+    its files are fetched again with refresh=True; if that fetch fails, the last cached copy is used instead
+    (with a warning), so one unreachable site does not stop a scheduled run.
+    """
     CACHE_DIR.mkdir(exist_ok=True)
     cache_path = CACHE_DIR / cache_name
-    if not cache_path.exists():
-        response = requests.get(url, timeout=45, headers={"User-Agent": "Mozilla/5.0 PremierLeagueResearchNotebook/1.0"})
-        response.raise_for_status()                       # fail loudly on 404 / 500
-        cache_path.write_bytes(response.content)
-    return pd.read_csv(cache_path, low_memory=False, **kwargs)
+    if refresh or not cache_path.exists():
+        try:
+            response = requests.get(url, timeout=45, headers=HTTP_HEADERS)
+            response.raise_for_status()                   # fail loudly on 404 / 500
+            cache_path.write_bytes(response.content)
+        except Exception as exc:
+            if not cache_path.exists():
+                raise
+            warnings.warn(f"Refreshing {cache_name} failed ({type(exc).__name__}: {exc}); using the cached copy.")
+    return cache_path
+
+
+def read_csv_cached(url, cache_name, refresh=False, **kwargs):
+    """Download a CSV once, cache it in ./data_cache, then read from the cache (refresh=True fetches it again)."""
+    return pd.read_csv(download_cached(url, cache_name, refresh), low_memory=False, **kwargs)
 
 
 def season_code(label):
