@@ -286,7 +286,7 @@ def rest_of_season_rate(players, finished_gw, prior_col="preseason_points", prio
 
     rate = (pre-season points per gameweek × k + points so far) / (k + gameweeks played), with k pseudo-gameweeks
     of prior weight. Early on the forecast dominates; by mid-season the season's own record does. Players with
-    no pre-season forecast (new to FPL) start from a modest prior: their position's 25th-percentile forecast.
+    no pre-season forecast (no FPL season last year) start from a modest prior: their position's 25th-percentile forecast.
     """
     prior = players[prior_col] / GAMEWEEKS
     fallback = prior.groupby(players["position"]).transform(lambda s: s.quantile(0.25))
