@@ -15,11 +15,15 @@ SEARCH_MIN_POINTS = 50          # charts with at least this many named players g
 PLOTLY_CDN =f"https://cdn.jsdelivr.net/npm/plotly.js-dist-min@{plotly.offline.get_plotlyjs_version()}/plotly.min.js"
 
 
-def write_dashboard(sections, path, title, subtitle="", author="", links=(), note=""):
+DEFAULT_FOOTER = ("Data: football-data.co.uk · vaastav/Fantasy-Premier-League · Understat. "
+                  "Educational analysis, not betting advice.")
+
+
+def write_dashboard(sections, path, title, subtitle="", author="", links=(), note="", footer=DEFAULT_FOOTER):
     """Write `sections` = {tab name: [(caption, plotly figure), ...]} as a tabbed HTML page. Returns the path.
 
     links = [(label, href), ...] are shown under the title (e.g. to a sister page); note is a small line of
-    text above the tabs, such as when the page was last updated.
+    text above the tabs, such as when the page was last updated; footer replaces the data-sources line.
     """
     link_html = " · ".join(f'<a href="{html.escape(href)}">{html.escape(label)}</a>' for label, href in links)
     tabs, panels = [], []
@@ -74,7 +78,7 @@ def write_dashboard(sections, path, title, subtitle="", author="", links=(), not
   <nav>{''.join(tabs)}</nav>
 </header>
 <main>{''.join(panels)}</main>
-<footer>Data: football-data.co.uk · vaastav/Fantasy-Premier-League · Understat. Educational analysis, not betting advice.</footer>
+<footer>{html.escape(footer)}</footer>
 <script>
   document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {{
     document.querySelectorAll('.tab, .panel').forEach(el => el.classList.remove('active'));
