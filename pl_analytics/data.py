@@ -25,7 +25,10 @@ CACHE_DIR = Path(__file__).resolve().parent.parent / "data_cache"           # <p
 FPL_CANDIDATE_FILES = ["players_raw.csv", "cleaned_players.csv"]      # full export first, cleaned file as fallback
 # FPL spells some clubs differently from football-data.co.uk; map them onto the match-data names.
 TEAM_ALIASES = {"Man Utd": "Man United", "Spurs": "Tottenham", "Sheffield Utd": "Sheffield United",
-                "Nottingham Forest": "Nott'm Forest"}
+                "Nottingham Forest": "Nott'm Forest", "Coventry City": "Coventry", "Hull City": "Hull",
+                "Ipswich Town": "Ipswich", "Leicester City": "Leicester", "Luton Town": "Luton",
+                "Stoke City": "Stoke", "Swansea City": "Swansea", "Cardiff City": "Cardiff",
+                "Huddersfield Town": "Huddersfield", "West Bromwich Albion": "West Brom", "Norwich City": "Norwich"}
 POSITIONS = ["GK", "DEF", "MID", "FWD"]
 
 # Numeric FPL stats used for rankings and as model features (missing in older seasons → NaN, imputed later)
