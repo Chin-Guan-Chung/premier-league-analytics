@@ -28,6 +28,7 @@ pl_analytics/                              Reusable code imported by both notebo
     features.py     League tables, Club Score, match features (form, Elo, odds), player history
     models.py       ML pipelines, XI and FPL-squad optimisers, captain plan, calibration
     live.py         Live season: refreshed loaders with fallbacks, upcoming-fixture features, FPL projections
+    simulation.py   Final-table projection: Monte Carlo season with the Poisson goals model, and its backtest
     charts.py       Pitch chart shared by the notebook and the dashboard
     dashboard.py    Stand-alone HTML dashboard export
 tests/                                     pytest checks (official tables, no leakage, FPL rules, live loaders)
@@ -35,6 +36,7 @@ scripts/run_notebook.py                    Runs a notebook headlessly (used by t
 .github/workflows/live-season.yml          Twice-weekly refresh of the live dashboard
 dashboard/index.html                       10-season interactive charts (written by the analysis notebook)
 dashboard/live.html, live_summary.md       Live season page and a Markdown summary (written by the live notebook)
+dashboard/projection_history.csv           Final-table projection after every gameweek, for the trend charts
 data_cache/                                Downloaded CSVs (created on first run)
 ```
 
@@ -72,8 +74,8 @@ page needs an internet connection.
 set `PL_LIVE_SEASON=2026-27` to choose one). Each run:
 
 * downloads the newest results and FPL data and **retrains the match models on every result so far**;
-* shows the live table, the title race and Elo ratings; result probabilities and predicted scores for the next
-  gameweek; how the pre-season model is doing against the bookmakers; FPL leaders, value, goals vs xG, price
+* shows the live table, the title race and Elo ratings; a **projected final table**; result probabilities and
+  predicted scores for the next gameweek; how the pre-season model is doing against the bookmakers; FPL leaders, value, goals vs xG, price
   changes, captain picks and a £100m squad for the rest of the season;
 * writes `dashboard/live.html` and `dashboard/live_summary.md` (readable on GitHub, including the mobile app).
 
@@ -86,11 +88,25 @@ Every loader uses the freshest source it can reach and records which one it used
 | FPL players and fixtures | Official FPL API (`fantasy.premierleague.com/api`) | vaastav/Fantasy-Premier-League (a few weeks behind) |
 | Odds for the next gameweek | football-data.co.uk `fixtures.csv` | A form + Elo model without odds |
 
+### Projected final table
+
+The rest of the season is simulated 10,000 times. The goals model (form + Elo, refitted on every result so far)
+gives each remaining fixture an expected number of home and away goals, with every club's form and rating held at
+today's level; Poisson scores are drawn and added to the real results. The page shows expected points, the chance
+of the title, the top four and relegation, the chance of each finishing position, and how those odds have moved
+(each run is saved in `dashboard/projection_history.csv`).
+
+It is checked against the last three finished seasons, projected from the same stage of the season with only
+the data available then. In development (from match 100, 190 and 280 of 2023/24, 2024/25 and 2025/26) its final
+points were closer than "points per game so far × 38" in all nine cases. Injuries, transfers and managerial
+changes are not foreseen, and points deductions are not applied.
+
 ### Automation
 
 `.github/workflows/live-season.yml` runs every **Tuesday and Friday at 06:17 UTC**, after the weekend and the
 midweek games, or on demand from the Actions tab (including the GitHub mobile app). It runs the tests, executes
-the live notebook, commits the refreshed `dashboard/live.html` and `live_summary.md` to the default branch, and keeps
+the live notebook, commits the refreshed `dashboard/live.html`, `live_summary.md` and `projection_history.csv` to
+the default branch, and keeps
 the executed notebook as a downloadable artifact for 30 days.
 
 To publish the dashboards as a website, turn on GitHub Pages once: **Settings → Pages → Source: GitHub Actions**,
