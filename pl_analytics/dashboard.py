@@ -15,8 +15,17 @@ SEARCH_MIN_POINTS = 50          # charts with at least this many named players g
 PLOTLY_CDN =f"https://cdn.jsdelivr.net/npm/plotly.js-dist-min@{plotly.offline.get_plotlyjs_version()}/plotly.min.js"
 
 
-def write_dashboard(sections, path, title, subtitle="", author=""):
-    """Write `sections` = {tab name: [(caption, plotly figure), ...]} as a tabbed HTML page. Returns the path."""
+DEFAULT_FOOTER = ("Data: football-data.co.uk · vaastav/Fantasy-Premier-League · Understat. "
+                  "Educational analysis, not betting advice.")
+
+
+def write_dashboard(sections, path, title, subtitle="", author="", links=(), note="", footer=DEFAULT_FOOTER):
+    """Write `sections` = {tab name: [(caption, plotly figure), ...]} as a tabbed HTML page. Returns the path.
+
+    links = [(label, href), ...] are shown under the title (e.g. to a sister page); note is a small line of
+    text above the tabs, such as when the page was last updated; footer replaces the data-sources line.
+    """
+    link_html = " · ".join(f'<a href="{html.escape(href)}">{html.escape(label)}</a>' for label, href in links)
     tabs, panels = [], []
     for i, (name, figures) in enumerate(sections.items()):
         tab_id = f"tab{i}"
@@ -40,6 +49,8 @@ def write_dashboard(sections, path, title, subtitle="", author=""):
   header h1 {{ margin: 0 0 6px; font-size: clamp(22px, 4vw, 34px); }}
   header p {{ margin: 0 0 4px; opacity: .9; }}
   header .author {{ color: var(--cyan); font-weight: 700; letter-spacing: .04em; }}
+  header .links a {{ color: var(--green); font-weight: 700; }}
+  header .note {{ font-size: 13px; opacity: .8; }}
   nav {{ display: flex; gap: 6px; flex-wrap: wrap; margin-top: 18px; }}
   .tab {{ border: 0; border-radius: 8px 8px 0 0; padding: 10px 16px; font: inherit; font-weight: 700; cursor: pointer;
           background: rgba(255,255,255,.12); color: white; }}
@@ -62,10 +73,12 @@ def write_dashboard(sections, path, title, subtitle="", author=""):
   <h1>{html.escape(title)}</h1>
   <p>{html.escape(subtitle)}</p>
   {f'<p class="author">{html.escape(author)}</p>' if author else ''}
+  {f'<p class="links">{link_html}</p>' if link_html else ''}
+  {f'<p class="note">{html.escape(note)}</p>' if note else ''}
   <nav>{''.join(tabs)}</nav>
 </header>
 <main>{''.join(panels)}</main>
-<footer>Data: football-data.co.uk · vaastav/Fantasy-Premier-League · Understat. Educational analysis, not betting advice.</footer>
+<footer>{html.escape(footer)}</footer>
 <script>
   document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {{
     document.querySelectorAll('.tab, .panel').forEach(el => el.classList.remove('active'));
@@ -115,7 +128,7 @@ def write_dashboard(sections, path, title, subtitle="", author=""):
           if (!hit(n)) return;
           idx.push(j);
           // Charts with one point per player-season carry the season first in customdata, e.g. "2023-24"
-          const season = Array.isArray(t.customdata?.[j]) && /^\d{{4}}[-/]\d{{2}}$/.test(t.customdata[j][0]) ? t.customdata[j][0] : '';
+          const season = Array.isArray(t.customdata?.[j]) && /^\\d{{4}}[-/]\\d{{2}}$/.test(t.customdata[j][0]) ? t.customdata[j][0] : '';
           hits.push({{name: season ? `${{n}} · ${{season}}` : n, x: t.x[j], y: t.y[j], xaxis: t.xaxis, yaxis: t.yaxis}});
         }});
         selected.push(q ? idx : null);              // null = no selection, every point at full strength

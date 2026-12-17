@@ -38,7 +38,7 @@ POS_ORDER = ["GK", "DEF", "MID", "FWD"]
 # Primary kit colours keyed by football-data.co.uk club names (used for club-level charts)
 CLUB_COLORS = {
     "Arsenal": "#EF0107", "Aston Villa": "#670E36", "Bournemouth": "#B50E12", "Brentford": "#E30613",
-    "Brighton": "#0057B8", "Burnley": "#6C1D45", "Cardiff": "#0070B5", "Chelsea": "#034694",
+    "Brighton": "#0057B8", "Burnley": "#6C1D45", "Cardiff": "#0070B5", "Chelsea": "#034694", "Coventry": "#59CBE8",
     "Crystal Palace": "#1B458F", "Everton": "#003399", "Fulham": "#1A1A1A", "Huddersfield": "#0E63AD",
     "Hull": "#F5A12D", "Ipswich": "#3A64A3", "Leeds": "#FFCD00", "Leicester": "#003090",
     "Liverpool": "#C8102E", "Luton": "#F78F1E", "Man City": "#6CABDD", "Man United": "#DA291C",
