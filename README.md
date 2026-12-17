@@ -21,15 +21,20 @@ notebook**, so no number in the write-up is typed by hand. See §8 of the notebo
 
 ```
 premier_league_analytics_2016_2025.ipynb   The analysis: story, charts and results (run top to bottom)
-pl_analytics/                              Reusable code imported by the notebook
+premier_league_live_season.ipynb           Live tracker for the season in progress (re-run twice a week)
+pl_analytics/                              Reusable code imported by both notebooks
     theme.py        Premier League colours, Plotly template, Matplotlib style, tables, result cards
     data.py         Cached downloads and loaders (matches, FPL, Gameweek-1 squads, Understat)
     features.py     League tables, Club Score, match features (form, Elo, odds), player history
     models.py       ML pipelines, XI and FPL-squad optimisers, captain plan, calibration
+    live.py         Live season: refreshed loaders with fallbacks, upcoming-fixture features, FPL projections
     charts.py       Pitch chart shared by the notebook and the dashboard
     dashboard.py    Stand-alone HTML dashboard export
-tests/                                     pytest checks (official tables, no leakage, FPL rules)
-dashboard/index.html                       Interactive charts as one web page (written by the notebook)
+tests/                                     pytest checks (official tables, no leakage, FPL rules, live loaders)
+scripts/run_notebook.py                    Runs a notebook headlessly (used by the scheduled workflow)
+.github/workflows/live-season.yml          Twice-weekly refresh of the live dashboard
+dashboard/index.html                       10-season interactive charts (written by the analysis notebook)
+dashboard/live.html, live_summary.md       Live season page and a Markdown summary (written by the live notebook)
 data_cache/                                Downloaded CSVs (created on first run)
 ```
 
@@ -61,6 +66,37 @@ trends, league tables, player leaderboards, the predicted XI and FPL squad, pric
 2025/26 reality check). Open it in any browser; no Python is needed. Plotly.js loads from the jsDelivr CDN, so the
 page needs an internet connection.
 
+## Live season tracker
+
+`premier_league_live_season.ipynb` follows the season in progress (it works out which season from today's date;
+set `PL_LIVE_SEASON=2026-27` to choose one). Each run:
+
+* downloads the newest results and FPL data and **retrains the match models on every result so far**;
+* shows the live table, the title race and Elo ratings; result probabilities and predicted scores for the next
+  gameweek; how the pre-season model is doing against the bookmakers; FPL leaders, value, goals vs xG, price
+  changes, captain picks and a £100m squad for the rest of the season;
+* writes `dashboard/live.html` and `dashboard/live_summary.md` (readable on GitHub, including the mobile app).
+
+Every loader uses the freshest source it can reach and records which one it used, shown at the top of the page:
+
+| Data | First choice | Fallback |
+|---|---|---|
+| Results this season | football-data.co.uk (with odds), topped up with newer FPL scores | FPL fixture list (scores only) |
+| Results, past seasons | football-data.co.uk | FPL fixture lists from 2019/20 (scores only) |
+| FPL players and fixtures | Official FPL API (`fantasy.premierleague.com/api`) | vaastav/Fantasy-Premier-League (a few weeks behind) |
+| Odds for the next gameweek | football-data.co.uk `fixtures.csv` | A form + Elo model without odds |
+
+### Automation
+
+`.github/workflows/live-season.yml` runs every **Tuesday and Friday at 06:17 UTC**, after the weekend and the
+midweek games, or on demand from the Actions tab (including the GitHub mobile app). It runs the tests, executes
+the live notebook, commits the refreshed `dashboard/live.html` and `live_summary.md` to the default branch, and keeps
+the executed notebook as a downloadable artifact for 30 days.
+
+To publish the dashboards as a website, turn on GitHub Pages once: **Settings → Pages → Source: GitHub Actions**,
+then **Settings → Secrets and variables → Actions → Variables → `DEPLOY_PAGES` = `true`**. Scheduled workflows
+only run from the default branch, so the automation starts once this work is merged.
+
 ## Data sources
 
 | Data | Source |
@@ -68,6 +104,7 @@ page needs an internet connection.
 | Match results, stats and betting odds | [football-data.co.uk](https://www.football-data.co.uk/englandm.php) |
 | Fantasy Premier League player data, Gameweek-1 squads | [vaastav/Fantasy-Premier-League](https://github.com/vaastav/Fantasy-Premier-League) |
 | Understat goals, xG, assists and xA | [understat_players_aggregated](https://github.com/vibedatascience/understat_players_aggregated) |
+| Live FPL players, prices, xG/xA and fixtures | [Official FPL API](https://fantasy.premierleague.com/api/bootstrap-static/) (unofficial, no key) |
 
 The datasets are community-maintained; check each source's terms before redistributing the data.
 
@@ -81,3 +118,11 @@ The datasets are community-maintained; check each source's terms before redistri
   complete measure of football ability.
 * Player forecasts are transfer-aware up to Gameweek 1. Later moves, loans and injuries are not visible to them.
 * This is an educational analysis, not betting advice.
+
+## Contributing
+
+* Branches are named by type: `feat/<feature>`, `fix/<bug>`, `docs/<topic>`, `ci/<change>`, `refactor/<area>`.
+* Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
+  `type(scope): summary`, e.g. `feat(live): add captain picks` or `fix(dashboard): escape regex backslashes`.
+  Types used here: `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci`, `chore`.
+* Run `python -m pytest` before pushing.
