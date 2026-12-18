@@ -1,6 +1,6 @@
 # Premier League live · 2026/27
 
-_Updated 17 Dec 2026, 16:22 UTC, after gameweek 15. Interactive charts: [dashboard/live.html](live.html)._
+_Updated 18 Dec 2026, 12:58 UTC, after gameweek 15. Interactive charts: [dashboard/live.html](live.html)._
 
 ## Table
 
