@@ -1,9 +1,19 @@
-# Premier League Analytics · 2015/16 – 2024/25
+# Premier League Analytics · 2015/16 to the live season
 
 **Done by Chin Guan Chung**
 
-A data-science project on ten Premier League seasons. It answers five questions with pandas, seaborn, Plotly and
-scikit-learn, then checks every forecast against the 2025/26 season that none of the models saw.
+[![Live season refresh](https://github.com/Chin-Guan-Chung/premier-league-analytics/actions/workflows/live-season.yml/badge.svg)](https://github.com/Chin-Guan-Chung/premier-league-analytics/actions/workflows/live-season.yml)
+
+A data-science project on the Premier League in two parts:
+
+1. **A 10-season study (2015/16 – 2024/25)** that answers five questions with pandas, seaborn, Plotly and
+   scikit-learn, then checks every forecast against the 2025/26 season that none of the models saw.
+2. **A live season tracker** that follows the season in progress and **updates itself twice a week**: the live
+   table, a projected final table, predictions for the next gameweek, how the models are doing, and FPL picks.
+   **Latest results: [`dashboard/live_summary.md`](dashboard/live_summary.md)** (interactive charts in
+   `dashboard/live.html`).
+
+### Part 1: the five questions
 
 | # | Question | How it is answered |
 |:-:|---|---|
@@ -28,6 +38,7 @@ pl_analytics/                              Reusable code imported by both notebo
     features.py     League tables, Club Score, match features (form, Elo, odds), player history
     models.py       ML pipelines, XI and FPL-squad optimisers, captain plan, calibration
     live.py         Live season: refreshed loaders with fallbacks, upcoming-fixture features, FPL projections
+    simulation.py   Final-table projection: Monte Carlo season with the Poisson goals model, and its backtest
     charts.py       Pitch chart shared by the notebook and the dashboard
     dashboard.py    Stand-alone HTML dashboard export
 tests/                                     pytest checks (official tables, no leakage, FPL rules, live loaders)
@@ -35,12 +46,13 @@ scripts/run_notebook.py                    Runs a notebook headlessly (used by t
 .github/workflows/live-season.yml          Twice-weekly refresh of the live dashboard
 dashboard/index.html                       10-season interactive charts (written by the analysis notebook)
 dashboard/live.html, live_summary.md       Live season page and a Markdown summary (written by the live notebook)
+dashboard/projection_history.csv           Final-table projection after every gameweek, for the trend charts
 data_cache/                                Downloaded CSVs (created on first run)
 ```
 
 ## How to run
 
-Requires Python 3.10 or newer (tested on 3.14).
+Requires Python 3.10 or newer (tested on 3.13 and 3.14; the scheduled workflow uses 3.13).
 
 ```bash
 pip install -r requirements.txt
@@ -48,6 +60,12 @@ pip install -r requirements.txt
 
 Then open `premier_league_analytics_2016_2025.ipynb` in Jupyter, VS Code or JupyterLab and run all cells. The first
 run downloads about 40 public CSV files into `data_cache/`; later runs work offline. A full run takes about two minutes.
+
+The live tracker, `premier_league_live_season.ipynb`, runs the same way (about a minute), or headlessly:
+
+```bash
+python scripts/run_notebook.py premier_league_live_season.ipynb
+```
 
 To run the tests (the table tests use the cached data, so run the notebook once first):
 
@@ -59,12 +77,16 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-## The dashboard
+## The dashboards
 
-The last notebook cell writes **`dashboard/index.html`**: a tabbed page with the interactive Plotly charts (club
-trends, league tables, player leaderboards, the predicted XI and FPL squad, price movers, match calibration and the
-2025/26 reality check). Open it in any browser; no Python is needed. Plotly.js loads from the jsDelivr CDN, so the
-page needs an internet connection.
+* **`dashboard/index.html`** (written by the 10-season notebook): club trends, league tables, player leaderboards,
+  the predicted XI and FPL squad, price movers, match calibration and the 2025/26 reality check.
+* **`dashboard/live.html`** (written by the live notebook, refreshed twice a week): the live table, the projected
+  final table, next-gameweek predictions, the model tracker and FPL picks. Sized for a phone screen.
+
+The two pages link to each other. Open them in any browser; no Python is needed. Plotly.js loads from the jsDelivr
+CDN, so the pages need an internet connection. Turn on GitHub Pages (see [Automation](#automation)) to open them
+from a link.
 
 ## Live season tracker
 
@@ -72,8 +94,8 @@ page needs an internet connection.
 set `PL_LIVE_SEASON=2026-27` to choose one). Each run:
 
 * downloads the newest results and FPL data and **retrains the match models on every result so far**;
-* shows the live table, the title race and Elo ratings; result probabilities and predicted scores for the next
-  gameweek; how the pre-season model is doing against the bookmakers; FPL leaders, value, goals vs xG, price
+* shows the live table, the title race and Elo ratings; a **projected final table**; result probabilities and
+  predicted scores for the next gameweek; how the pre-season model is doing against the bookmakers; FPL leaders, value, goals vs xG, price
   changes, captain picks and a £100m squad for the rest of the season;
 * writes `dashboard/live.html` and `dashboard/live_summary.md` (readable on GitHub, including the mobile app).
 
@@ -86,11 +108,25 @@ Every loader uses the freshest source it can reach and records which one it used
 | FPL players and fixtures | Official FPL API (`fantasy.premierleague.com/api`) | vaastav/Fantasy-Premier-League (a few weeks behind) |
 | Odds for the next gameweek | football-data.co.uk `fixtures.csv` | A form + Elo model without odds |
 
+### Projected final table
+
+The rest of the season is simulated 10,000 times. The goals model (form + Elo, refitted on every result so far)
+gives each remaining fixture an expected number of home and away goals, with every club's form and rating held at
+today's level; Poisson scores are drawn and added to the real results. The page shows expected points, the chance
+of the title, the top four and relegation, the chance of each finishing position, and how those odds have moved
+(each run is saved in `dashboard/projection_history.csv`).
+
+It is checked against the last three finished seasons, projected from the same stage of the season with only
+the data available then. In development (from match 100, 190 and 280 of 2023/24, 2024/25 and 2025/26) its final
+points were closer than "points per game so far × 38" in all nine cases. Injuries, transfers and managerial
+changes are not foreseen, and points deductions are not applied.
+
 ### Automation
 
 `.github/workflows/live-season.yml` runs every **Tuesday and Friday at 06:17 UTC**, after the weekend and the
 midweek games, or on demand from the Actions tab (including the GitHub mobile app). It runs the tests, executes
-the live notebook, commits the refreshed `dashboard/live.html` and `live_summary.md` to the default branch, and keeps
+the live notebook, commits the refreshed `dashboard/live.html`, `live_summary.md` and `projection_history.csv` to
+the default branch, and keeps
 the executed notebook as a downloadable artifact for 30 days.
 
 To publish the dashboards as a website, turn on GitHub Pages once: **Settings → Pages → Source: GitHub Actions**,
@@ -123,6 +159,6 @@ The datasets are community-maintained; check each source's terms before redistri
 
 * Branches are named by type: `feat/<feature>`, `fix/<bug>`, `docs/<topic>`, `ci/<change>`, `refactor/<area>`.
 * Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
-  `type(scope): summary`, e.g. `feat(live): add captain picks` or `fix(dashboard): escape regex backslashes`.
+  `type: summary`, with no scope in brackets, e.g. `feat: add captain picks` or `fix: escape regex backslashes`.
   Types used here: `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci`, `chore`.
 * Run `python -m pytest` before pushing.
