@@ -63,7 +63,7 @@ jobs:
             exit 0
           fi
           gameweek=$(grep -oP 'after gameweek \K[0-9]+' dashboard/live_summary.md | head -1)
-          git commit -m "chore(dashboard): refresh live season after gameweek ${gameweek}"
+          git commit -m "chore: refresh live season after gameweek ${gameweek}"
           git push
 
   # Optional: publish dashboard/ as a website. Turn on once with Settings → Pages → Source: GitHub Actions,

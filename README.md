@@ -159,6 +159,6 @@ The datasets are community-maintained; check each source's terms before redistri
 
 * Branches are named by type: `feat/<feature>`, `fix/<bug>`, `docs/<topic>`, `ci/<change>`, `refactor/<area>`.
 * Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
-  `type(scope): summary`, e.g. `feat(live): add captain picks` or `fix(dashboard): escape regex backslashes`.
+  `type: summary`, with no scope in brackets, e.g. `feat: add captain picks` or `fix: escape regex backslashes`.
   Types used here: `feat`, `fix`, `docs`, `test`, `refactor`, `build`, `ci`, `chore`.
 * Run `python -m pytest` before pushing.
