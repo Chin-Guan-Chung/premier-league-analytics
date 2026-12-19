@@ -1,9 +1,19 @@
-# Premier League Analytics · 2015/16 – 2024/25
+# Premier League Analytics · 2015/16 to the live season
 
 **Done by Chin Guan Chung**
 
-A data-science project on ten Premier League seasons. It answers five questions with pandas, seaborn, Plotly and
-scikit-learn, then checks every forecast against the 2025/26 season that none of the models saw.
+[![Live season refresh](https://github.com/Chin-Guan-Chung/premier-league-analytics/actions/workflows/live-season.yml/badge.svg)](https://github.com/Chin-Guan-Chung/premier-league-analytics/actions/workflows/live-season.yml)
+
+A data-science project on the Premier League in two parts:
+
+1. **A 10-season study (2015/16 – 2024/25)** that answers five questions with pandas, seaborn, Plotly and
+   scikit-learn, then checks every forecast against the 2025/26 season that none of the models saw.
+2. **A live season tracker** that follows the season in progress and **updates itself twice a week**: the live
+   table, a projected final table, predictions for the next gameweek, how the models are doing, and FPL picks.
+   **Latest results: [`dashboard/live_summary.md`](dashboard/live_summary.md)** (interactive charts in
+   `dashboard/live.html`).
+
+### Part 1: the five questions
 
 | # | Question | How it is answered |
 |:-:|---|---|
@@ -42,7 +52,7 @@ data_cache/                                Downloaded CSVs (created on first run
 
 ## How to run
 
-Requires Python 3.10 or newer (tested on 3.14).
+Requires Python 3.10 or newer (tested on 3.13 and 3.14; the scheduled workflow uses 3.13).
 
 ```bash
 pip install -r requirements.txt
@@ -50,6 +60,12 @@ pip install -r requirements.txt
 
 Then open `premier_league_analytics_2016_2025.ipynb` in Jupyter, VS Code or JupyterLab and run all cells. The first
 run downloads about 40 public CSV files into `data_cache/`; later runs work offline. A full run takes about two minutes.
+
+The live tracker, `premier_league_live_season.ipynb`, runs the same way (about a minute), or headlessly:
+
+```bash
+python scripts/run_notebook.py premier_league_live_season.ipynb
+```
 
 To run the tests (the table tests use the cached data, so run the notebook once first):
 
@@ -61,12 +77,16 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-## The dashboard
+## The dashboards
 
-The last notebook cell writes **`dashboard/index.html`**: a tabbed page with the interactive Plotly charts (club
-trends, league tables, player leaderboards, the predicted XI and FPL squad, price movers, match calibration and the
-2025/26 reality check). Open it in any browser; no Python is needed. Plotly.js loads from the jsDelivr CDN, so the
-page needs an internet connection.
+* **`dashboard/index.html`** (written by the 10-season notebook): club trends, league tables, player leaderboards,
+  the predicted XI and FPL squad, price movers, match calibration and the 2025/26 reality check.
+* **`dashboard/live.html`** (written by the live notebook, refreshed twice a week): the live table, the projected
+  final table, next-gameweek predictions, the model tracker and FPL picks. Sized for a phone screen.
+
+The two pages link to each other. Open them in any browser; no Python is needed. Plotly.js loads from the jsDelivr
+CDN, so the pages need an internet connection. Turn on GitHub Pages (see [Automation](#automation)) to open them
+from a link.
 
 ## Live season tracker
 
