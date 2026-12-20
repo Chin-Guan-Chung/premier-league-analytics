@@ -56,9 +56,35 @@ def test_gameweek_status_from_fixtures():
     assert live.gameweek_status(fixtures) == (1, 2)
 
 
-def test_gameweek_status_prefers_the_api_events():
+def test_gameweek_status_falls_back_to_the_api_events():
     events = pd.DataFrame({"id": [1, 2, 3], "finished": [True, True, False], "is_next": [False, False, True]})
     assert live.gameweek_status(pd.DataFrame(), events) == (2, 3)
+
+
+def mid_gameweek_fixtures():
+    """Gameweek 1 played; gameweek 2 half played, with one game at full time but bonus not yet confirmed."""
+    return pd.DataFrame({
+        "id": range(1, 5), "event": [1, 1, 2, 2],
+        "kickoff_time": ["2026-08-15T14:00:00Z", "2026-08-15T16:30:00Z", "2026-08-22T14:00:00Z", "2026-08-23T14:00:00Z"],
+        "team_h": [1, 2, 1, 3], "team_a": [2, 3, 3, 2],
+        "team_h_score": [2, 1, 1, None], "team_a_score": [0, 1, 1, None],
+        "finished": [True, True, False, False], "finished_provisional": [True, True, True, False],
+    })
+
+
+def test_a_game_at_full_time_counts_as_played():
+    fixtures = live.tidy_fpl_fixtures(mid_gameweek_fixtures(), TEAMS)
+    assert fixtures["finished"].tolist() == [True, True, True, False]
+
+
+def test_mid_gameweek_run_predicts_the_rest_of_that_gameweek():
+    fixtures = live.tidy_fpl_fixtures(mid_gameweek_fixtures(), TEAMS)
+    events = pd.DataFrame({"id": [1, 2, 3], "finished": [True, False, False], "is_next": [False, False, True]})
+    assert live.gameweek_status(fixtures, events) == (1, 2)  # not the API's "next" gameweek, 3
+    left = live.upcoming_fixtures(fixtures, 2)
+    assert len(left) == 1 and left.iloc[0]["HomeTeam"] == TEAMS[3]
+    assert live.progress_label(fixtures, 1, 2) == "gameweek 1 and 1 of 2 games of gameweek 2"
+    assert live.progress_label(fixtures, 1, None) == "gameweek 1"
 
 
 def test_newer_fpl_scores_top_up_the_results_csv():

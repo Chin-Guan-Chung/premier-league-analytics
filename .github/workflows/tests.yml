@@ -1,0 +1,39 @@
+# Run the tests on every pull request and on pushes to main.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "dashboard/**"        # the twice-weekly dashboard refresh runs the tests itself
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # Reuse the refresh workflow's downloads, so the league-table tests run instead of being skipped
+      - name: Restore downloaded data
+        uses: actions/cache/restore@v4
+        with:
+          path: data_cache
+          key: data-cache-none
+          restore-keys: data-cache-
+
+      - name: Run tests
+        run: python -m pytest

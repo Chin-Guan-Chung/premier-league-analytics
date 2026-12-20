@@ -1,6 +1,6 @@
 # Exact versions this project was tested with (Python 3.14).
 # Install with: pip install -r requirements.txt
-numpy==2.4.0
+numpy==2.4.6
 pandas==2.3.3
 scipy==1.17.0
 scikit-learn==1.8.0
