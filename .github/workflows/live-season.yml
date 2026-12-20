@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write          # commit the refreshed dashboard
+  issues: write            # open an issue when a data source falls back to its backup
 
 concurrency:
   group: live-season
@@ -66,6 +67,24 @@ jobs:
           gameweek=$(grep -oP 'after gameweek \K[0-9]+' dashboard/live_summary.md | head -1)
           git commit -m "chore: refresh live season after gameweek ${gameweek}"
           git push
+
+      # One open issue at a time: GitHub notifies the owner (also in the mobile app) when it opens or gets a comment
+      - name: Report backup data sources
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f run_status.json ] || exit 0
+          title="Live season refresh used backup data"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ "$(jq '.problems | length' run_status.json)" -gt 0 ]; then
+            body=$(jq -r '"Run after " + .after + " (\(.updated)) could not reach every main source:\n\n" + (.problems | map("* " + .) | join("\n"))' run_status.json)
+            body="$body"$'\n\n'"The dashboard was still updated, from the backups. Run: $run_url"
+            if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "All main sources were back in the run after $(jq -r .after run_status.json): $run_url"
+          fi
 
   # Optional: publish dashboard/ as a website. Turn on once with Settings → Pages → Source: GitHub Actions,
   # then Settings → Secrets and variables → Actions → Variables: DEPLOY_PAGES = true.

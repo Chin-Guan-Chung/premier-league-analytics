@@ -42,6 +42,7 @@ weeks behind). This is an educational analysis, not betting advice.
 
 md("# 0 · Setup")
 code('''
+import json
 import os
 import warnings
 from datetime import datetime, timezone
@@ -231,7 +232,9 @@ if next_gw:
     nxt = upcoming_fixtures(fixtures_live, next_gw)   # a run mid-gameweek predicts only the games still to play
     upcoming = nxt.assign(match_date=nxt["kickoff"].dt.tz_convert(None).dt.normalize(), season=LIVE_SEASON,
                           season_start_year=LIVE_YEAR)[["HomeTeam", "AwayTeam", "match_date", "season", "season_start_year"]]
-    upcoming = attach_odds(upcoming, load_upcoming_odds())
+    upcoming_odds = load_upcoming_odds()
+    SOURCES["Upcoming odds"] = "football-data.co.uk" if len(upcoming_odds) else "not available"
+    upcoming = attach_odds(upcoming, upcoming_odds)
     up_feat = upcoming_match_features(history, upcoming)
 
     rows = []
@@ -690,6 +693,14 @@ summary += ["## FPL", "", f"* Captain pick for gameweek {next_gw or '—'}: **{c
 Path("dashboard/live_summary.md").write_text("\\n".join(summary), encoding="utf-8")
 print("✓ Summary written to dashboard/live_summary.md")
 
+# Run status for the workflow: any source that fell back to its backup is reported as a GitHub issue
+EXPECTED = {"FPL players and fixtures": "FPL API", f"Results {LIVE_LABEL}": "football-data.co.uk",
+            "Results, past seasons": "football-data.co.uk", "Upcoming odds": "football-data.co.uk"}
+problems = [f"{k}: {SOURCES[k]}" for k, want in EXPECTED.items()
+            if k in SOURCES and (not str(SOURCES[k]).startswith(want) or "missing" in str(SOURCES[k]))]
+Path("run_status.json").write_text(json.dumps({"updated": RUN_TIME.isoformat(), "after": PROGRESS,
+                                               "sources": SOURCES, "problems": problems}, indent=2))
+print("Backup sources used:", problems or "none")
 ''')
 
 for i, cell in enumerate(cells):

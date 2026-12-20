@@ -5,3 +5,4 @@ __pycache__/
 *_backup.ipynb
 desktop.ini
 executed_live_season.ipynb
+run_status.json
