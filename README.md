@@ -39,6 +39,7 @@ pl_analytics/                              Reusable code imported by both notebo
     features.py     League tables, Club Score, match features (form, Elo, odds), player history
     models.py       ML pipelines, XI and FPL-squad optimisers, captain plan, calibration
     live.py         Live season: refreshed loaders with fallbacks, upcoming-fixture features, FPL projections
+    fpl_team.py     Personal FPL assistant: your team, free transfers, transfer plan, line-up and briefing
     simulation.py   Final-table projection: Monte Carlo season with the Poisson goals model, and its backtest
     charts.py       Pitch chart shared by the notebook and the dashboard
     dashboard.py    Stand-alone HTML dashboard export
@@ -140,6 +141,28 @@ only; transfers and managerial changes are not foreseen.
 
 **Points deductions:** add a row to `config/points_deductions.csv` (season, club, points, reason). It can be
 edited on github.com, in the phone browser too, and the next refresh takes it off the table and the projection.
+
+### Your FPL team (weekly briefing)
+
+Give the tracker your FPL team ID and every refresh between gameweeks posts a briefing: suggested transfers
+(judged on the next five gameweeks; free transfers when they gain more than half a point, at most one
+four-point hit, only if it gains more than 4.5), then captain, vice-captain, starting XI and bench order. It also
+appears as a "My team" tab on the live page and in `live_summary.md`.
+
+Set it up once, in a phone browser:
+
+1. Find your team ID: on fantasy.premierleague.com open **Points**; the address reads `.../entry/<ID>/event/...`.
+2. On github.com: **Settings → Secrets and variables → Actions → Variables → New repository variable**,
+   name `FPL_TEAM_ID`, value your ID.
+3. The next refresh opens an issue called **Weekly FPL briefing** and adds each week's briefing as a comment,
+   so the GitHub app notifies you. This repository is public, so the briefing (your team name and players) is
+   public too, as your team already is on the FPL site.
+
+Optional Telegram message: create a bot with @BotFather, then add the secrets `TELEGRAM_BOT_TOKEN` and
+`TELEGRAM_CHAT_ID` (**Settings → Secrets and variables → Actions → Secrets**).
+
+Limits: the public FPL API shows your team as of the last deadline (not transfers made since) and not what you
+paid for each player, so selling prices are taken as today's prices. Runs during a gameweek skip the briefing.
 
 ### Automation
 
