@@ -97,3 +97,46 @@ def test_same_seed_same_result():
     a = simulation.simulate_final_tables(played, remaining, [1.3] * 4, [1.0] * 4, n_sims=200, seed=7)
     b = simulation.simulate_final_tables(played, remaining, [1.3] * 4, [1.0] * 4, n_sims=200, seed=7)
     assert (a[1] == b[1]).all() and (a[2] == b[2]).all()
+
+
+# ── Dixon-Coles and deductions ───────────────────────────────────────────────
+def test_score_matrix_without_rho_is_independent_poisson():
+    from scipy.stats import poisson
+    m = simulation.score_matrix([1.4], [1.1])[0]
+    assert m.sum() == pytest.approx(1.0)
+    assert m[2, 1] == pytest.approx(poisson.pmf(2, 1.4) * poisson.pmf(1, 1.1), rel=1e-3)
+
+
+def test_negative_rho_adds_draws():
+    _, draw_plain, _ = simulation.outcome_probabilities([1.3], [1.1])
+    _, draw_dc, _ = simulation.outcome_probabilities([1.3], [1.1], rho=-0.1)
+    assert draw_dc[0] > draw_plain[0]
+    home, draw, away = simulation.outcome_probabilities([1.3, 2.0], [1.1, 0.5], rho=-0.1)
+    assert np.allclose(home + draw + away, 1)
+
+
+def test_fit_rho_recovers_a_draw_heavy_sample():
+    rng = np.random.default_rng(0)
+    n = 20_000
+    lh, la = np.full(n, 1.3), np.full(n, 1.1)
+    h, a = simulation.draw_scores(lh, la, 1, rng, rho=-0.12)
+    rho = simulation.fit_rho(h[:, 0], a[:, 0], lh, la)
+    assert -0.18 < rho < -0.06
+
+
+def test_dixon_coles_simulation_matches_its_draw_rate():
+    rng = np.random.default_rng(1)
+    h, a = simulation.draw_scores(np.full(50, 1.2), np.full(50, 1.0), 4_000, rng, rho=-0.1)
+    _, draw, _ = simulation.outcome_probabilities([1.2], [1.0], rho=-0.1)
+    assert (h == a).mean() == pytest.approx(draw[0], abs=0.01)
+
+
+def test_deductions_lower_points_and_change_the_order():
+    played = pd.DataFrame({"HomeTeam": ["A", "C"], "AwayTeam": ["B", "D"], "FTHG": [1, 1], "FTAG": [0, 0],
+                           "FTR": ["H", "H"]})
+    remaining = pd.DataFrame({"HomeTeam": [], "AwayTeam": []})
+    clubs, positions, points = simulation.simulate_final_tables(played, remaining, [], [], n_sims=10,
+                                                                deductions={"A": 6})
+    summary = simulation.summarise_simulations(clubs, positions, points, played, deductions={"A": 6})
+    a = summary.set_index("team").loc["A"]
+    assert a["points_now"] == -3 and a["expected_points"] == -3 and a["projected_position"] == 4

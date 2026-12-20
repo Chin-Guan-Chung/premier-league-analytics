@@ -50,6 +50,8 @@ scripts/build_live_notebook.py             Builds the live notebook from plain-t
 dashboard/index.html                       10-season interactive charts (written by the analysis notebook)
 dashboard/live.html, live_summary.md       Live season page and a Markdown summary (written by the live notebook)
 dashboard/projection_history.csv           Final-table projection after every gameweek, for the trend charts
+dashboard/fpl_forecast_history.csv         Each gameweek's FPL forecasts and, once played, the actual points
+config/points_deductions.csv               Points deductions applied to the live table and the projection
 data_cache/                                Downloaded CSVs (created on first run)
 ```
 
@@ -102,6 +104,11 @@ set `PL_LIVE_SEASON=2026-27` to choose one). Each run:
   changes, captain picks and a £100m squad for the rest of the season;
 * writes `dashboard/live.html` and `dashboard/live_summary.md` (readable on GitHub, including the mobile app).
 
+Next gameweek's predicted scores allow for injuries and suspensions: each club's available attack (its main
+midfielders and forwards, weighted by xG + xA) and defence (goalkeepers and defenders, weighted by minutes),
+from FPL's injury news. The FPL tab also tracks the forecasts: each gameweek's top 200 are saved before it starts
+and scored against the actual points afterwards, next to the "points per game so far" baseline.
+
 A game counts as played from the final whistle. A run in the middle of a gameweek shows the results so far and
 predicts that gameweek's remaining games. Captain picks are outfield players only.
 
@@ -121,14 +128,18 @@ Every loader uses the freshest source it can reach and records which one it used
 
 The rest of the season is simulated 10,000 times. The goals model (form + Elo, refitted on every result so far)
 gives each remaining fixture an expected number of home and away goals, with every club's form and rating held at
-today's level; Poisson scores are drawn and added to the real results. The page shows expected points, the chance
+today's level; scores are drawn with the Dixon-Coles adjustment (more 0-0 and 1-1 draws than independent
+Poisson goals, with the strength fitted to past results) and added to the real results. The page shows expected points, the chance
 of the title, the top four and relegation, the chance of each finishing position, and how those odds have moved
 (each run is saved in `dashboard/projection_history.csv`).
 
 It is checked against the last three finished seasons, projected from the same stage of the season with only
 the data available then. In development (from match 100, 190 and 280 of 2023/24, 2024/25 and 2025/26) its final
-points were closer than "points per game so far × 38" in all nine cases. Injuries, transfers and managerial
-changes are not foreseen, and points deductions are not applied.
+points were closer than "points per game so far × 38" in all nine cases. Injuries count for next gameweek
+only; transfers and managerial changes are not foreseen.
+
+**Points deductions:** add a row to `config/points_deductions.csv` (season, club, points, reason). It can be
+edited on github.com, in the phone browser too, and the next refresh takes it off the table and the projection.
 
 ### Automation
 

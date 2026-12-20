@@ -184,3 +184,62 @@ def test_club_strength_blends_last_season_with_this_season():
     strength = live.club_strength_now(table, {"A": 2.0, "B": 1.0}, weight_matches=10)
     assert strength["A"] == pytest.approx((2.0 * 10 + 30) / 20)
     assert strength["Promoted"] == pytest.approx((1.0 * 10 + 10) / 20)   # starts from last season's weakest
+
+
+# ── Deductions, availability and the FPL forecast tracker ───────────────────
+def test_points_deductions_are_read_for_the_season(tmp_path):
+    path = tmp_path / "deductions.csv"
+    path.write_text("# comment\nseason,team,points,reason\n2026-27,Everton,4,PSR\n2026-27,Everton,2,PSR\n"
+                    "2025-26,Forest,4,PSR\n")
+    assert live.load_points_deductions("2026-27", path) == {"Everton": 6}
+    assert live.load_points_deductions("2026-27", tmp_path / "missing.csv") == {}
+
+
+def test_apply_deductions_reranks_the_table():
+    table = pd.DataFrame({"Position": [1, 2], "team": ["A", "B"], "Points": [10, 8], "GD": [3, 1], "GF": [9, 5]})
+    out = live.apply_deductions(table, {"A": 4})
+    assert out["team"].tolist() == ["B", "A"] and out["Points"].tolist() == [8, 6]
+    assert out["Deducted"].tolist() == [0, 4] and out["Position"].tolist() == [1, 2]
+
+
+def availability_players():
+    return pd.DataFrame({
+        "player_id": range(6), "web_name": list("abcdef"), "team": ["A"] * 3 + ["B"] * 3,
+        "position": ["FWD", "MID", "DEF", "FWD", "MID", "DEF"],
+        "expected_goals": [8.0, 2.0, 0.5, 4.0, 4.0, 0.5], "expected_assists": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        "minutes": [900, 900, 900, 900, 900, 900],
+        "status": ["i", "a", "a", "a", "a", "a"], "chance_next": [0, None, None, None, None, None],
+        "total_points": [60, 30, 20, 40, 40, 20],
+    })
+
+
+def test_club_availability_weights_by_importance():
+    avail = live.club_availability(availability_players())
+    assert avail.loc["A", "attack"] == pytest.approx(0.2)   # the 8 xG striker is out
+    assert avail.loc["B", "attack"] == 1.0 and avail.loc["A", "defence"] == 1.0
+
+
+def test_adjust_goal_rates_for_missing_players():
+    avail = pd.DataFrame({"attack": {"A": 0.6, "B": 1.0}, "defence": {"A": 1.0, "B": 0.8}})
+    fixtures = pd.DataFrame({"HomeTeam": ["A"], "AwayTeam": ["B"]})
+    rates = live.adjust_goal_rates(fixtures, [[1.5, 1.0]], avail, weight=0.5)
+    assert rates[0, 0] == pytest.approx(1.5 * 0.8 * 1.1) and rates[0, 1] == pytest.approx(1.0)
+
+
+def test_fpl_forecasts_are_recorded_scored_and_summarised():
+    players = availability_players().assign(next_gw_points=[0.0, 5.0, 3.0, 6.0, 4.0, 2.0])
+    history = live.record_fpl_forecasts(pd.DataFrame(columns=live.FORECAST_COLUMNS), players, "2026-27", 11,
+                                        "2026-11-01", finished_gw=10, top=4)
+    assert len(history) == 4 and history["actual"].isna().all()
+    assert history.set_index("web_name").loc["d", "baseline"] == 4.0
+    again = live.record_fpl_forecasts(history, players, "2026-27", 11, "2026-11-02", finished_gw=10, top=4)
+    assert len(again) == 4 and (again["run_date"] == "2026-11-02").all()     # the latest snapshot wins
+
+    later = players.assign(total_points=players["total_points"] + [0, 2, 6, 12, 1, 0])
+    scored = live.score_fpl_forecasts(again, later, "2026-27", finished_gw=11)
+    assert scored.set_index("web_name").loc["d", "actual"] == 12
+    accuracy = live.fpl_forecast_accuracy(scored)
+    row = accuracy.iloc[0]
+    assert row["gameweek"] == 11 and row["captain"] == "d" and row["captain_points"] == 12
+    assert row["best_points"] == 12
+    assert live.fpl_forecast_accuracy(history).empty

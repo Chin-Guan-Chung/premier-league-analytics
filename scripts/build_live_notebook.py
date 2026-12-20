@@ -103,11 +103,16 @@ md("""
 # 1 · The table
 
 ### 1.1 · Live league table
-Rebuilt from the results (points, goal difference, goals scored). Points deductions are not applied.
+Rebuilt from the results (points, goal difference, goals scored). Points deductions listed in
+`config/points_deductions.csv` are taken off.
 """)
 code('''
 fig_table = fig_race = fig_elo = None
 table_live = league_table(matches_live) if SEASON_STARTED else pd.DataFrame()
+DEDUCTIONS = load_points_deductions(LIVE_SEASON)
+if SEASON_STARTED and DEDUCTIONS:
+    table_live = apply_deductions(table_live, DEDUCTIONS)
+print("Points deductions:", ", ".join(f"{c} −{p}" for c, p in DEDUCTIONS.items()) or "none")
 standings_hist = build_season_standings(matches_hist)
 prev_ppm = standings_hist[standings_hist["season"] == HISTORY_SEASONS[-1]].set_index("team")["Points_per_match"].to_dict()
 
@@ -222,6 +227,21 @@ outcome_now = {cols: outcome_candidates[best_outcome_name]().fit(played_feat[lis
                for cols in {tuple(selection_features), tuple(NO_ODDS_FEATURES)}}
 goals_now = {cols: make_goal_model().fit(played_feat[list(cols)], played_feat[["FTHG", "FTAG"]])
              for cols in outcome_now}
+
+# Dixon-Coles: independent Poisson goals give too few 0-0 and 1-1 draws; rho < 0 corrects that
+RHO = fit_goal_model_rho(goals_now[tuple(NO_ODDS_FEATURES)], played_feat, NO_ODDS_FEATURES)
+draws_actual = (played_feat["FTR"] == "D").mean()
+rates_fit = np.clip(goals_now[tuple(NO_ODDS_FEATURES)].predict(played_feat[NO_ODDS_FEATURES]), 0.05, None)
+draws_poisson = outcome_probabilities(rates_fit[:, 0], rates_fit[:, 1])[1].mean()
+draws_dc = outcome_probabilities(rates_fit[:, 0], rates_fit[:, 1], RHO)[1].mean()
+print(f"Draws: actual {draws_actual:.1%} · plain Poisson {draws_poisson:.1%} · Dixon-Coles (rho {RHO:.3f}) {draws_dc:.1%}")
+
+# Injuries and suspensions: how much of each club's usual attack and defence can play next gameweek
+CLUB_AVAIL = club_availability(fpl_live["players"])
+weakened = CLUB_AVAIL[(CLUB_AVAIL < 0.9).any(axis=1)].sort_values("attack")
+if len(weakened):
+    display(pl_table(weakened.rename(columns={"attack": "Attack available", "defence": "Defence available"})
+                     .rename_axis("Club").reset_index(), precision=2, highlight_first=False))
 ''')
 
 md("### 2.2 · Predictions for the next gameweek")
@@ -242,7 +262,7 @@ if next_gw:
         cols = tuple(selection_features) if (USE_ODDS and pd.notna(match["p_home"])) else tuple(NO_ODDS_FEATURES)
         X = match[list(cols)].to_frame().T.astype(float)
         proba = dict(zip(outcome_now[cols].classes_, outcome_now[cols].predict_proba(X)[0]))
-        home_goals, away_goals = goals_now[cols].predict(X)[0]
+        home_goals, away_goals = adjust_goal_rates(pd.DataFrame([match]), goals_now[cols].predict(X), CLUB_AVAIL)[0]
         rows.append({"Home": match["HomeTeam"], "Away": match["AwayTeam"], "Kick-off": match["match_date"].date(),
                      "Home win": proba["H"], "Draw": proba["D"], "Away win": proba["A"],
                      "Predicted score": f"{home_goals:.1f} – {away_goals:.1f}",
@@ -275,19 +295,33 @@ The rest of the season is played out **10,000 times**. Every remaining fixture g
 from the goals model of §2.1 (form + Elo, refitted on every result so far), with each club's form and rating held
 at today's level. Scores are drawn from those rates and added to the real results; counting across the 10,000
 final tables gives expected points and the chance of every finishing position (ties: points, goal difference,
-goals scored). Injuries, transfers and managerial changes are not foreseen, so the projection moves as results
-come in. Points deductions are not applied.
+goals scored). Scores use the Dixon-Coles adjustment, so low-scoring draws are as common as they really are.
+Next gameweek's games allow for injuries and suspensions; later ones assume full squads, and transfers and
+managerial changes are not foreseen, so the projection moves as results come in. Points deductions from
+`config/points_deductions.csv` are taken off.
 """)
 code('''
 fig_projection = fig_positions = fig_title_trend = fig_releg_trend = fig_backtest = None
 N_SIMULATIONS = 10_000
 SIM_FEATURES = NO_ODDS_FEATURES                                # no odds exist this far ahead
-remaining = fixtures_live[~fixtures_live["finished"]][["HomeTeam", "AwayTeam"]]
+remaining = fixtures_live[~fixtures_live["finished"]][["HomeTeam", "AwayTeam", "gameweek"]]
 # Skip fixtures whose result is already in: the FPL mirror can lag behind the results file
 played_pairs = set(zip(matches_live["HomeTeam"], matches_live["AwayTeam"]))
 remaining = remaining[[pair not in played_pairs for pair in zip(remaining["HomeTeam"], remaining["AwayTeam"])]]
+
+
+def injuries_next_gameweek(fixtures, rates):
+    """Allow for missing players in next gameweek's games only (injury news says little about later ones)."""
+    soon = (fixtures["gameweek"] == next_gw).to_numpy()
+    rates = rates.copy()
+    if soon.any():
+        rates[soon] = adjust_goal_rates(fixtures[soon], rates[soon], CLUB_AVAIL)
+    return rates
+
+
 projection, position_matrix, _ = project_season(history, LIVE_SEASON, remaining, goals_now[tuple(SIM_FEATURES)],
-                                                SIM_FEATURES, n_sims=N_SIMULATIONS)
+                                                SIM_FEATURES, n_sims=N_SIMULATIONS, rho=RHO, deductions=DEDUCTIONS,
+                                                adjust_rates=injuries_next_gameweek)
 n_clubs = len(projection)
 print(f"{len(remaining)} fixtures left · {N_SIMULATIONS:,} simulated seasons")
 
@@ -389,7 +423,8 @@ code('''
 cut = int(min(max(len(matches_live), 50), 330))               # same stage of the season as today
 backtest = pd.DataFrame([backtest_projection(matches_hist, s, cut, make_goal_model, SIM_FEATURES, n_sims=2_000)
                          for s in HISTORY_SEASONS[-3:]])
-display(pl_table(backtest, precision=1, highlight_first=False))
+display(pl_table(backtest.assign(**{"Dixon-Coles rho": backtest["Dixon-Coles rho"].map("{:.3f}".format)}),
+                 precision=1, highlight_first=False))
 fig_backtest = go.Figure([
     go.Bar(x=backtest["Season"], y=backtest[col], name=name, marker_color=color,
            text=[f"{v:.1f}" for v in backtest[col]], textposition="outside")
@@ -608,6 +643,31 @@ if next_gw:
 else:
     players["next_gw_points"], players["next_opponent"] = 0.0, "season over"
 
+# FPL forecast tracker: score last gameweek's forecasts, then save this gameweek's (only before it starts)
+FORECASTS_PATH = Path("dashboard/fpl_forecast_history.csv")
+forecasts = pd.read_csv(FORECASTS_PATH) if FORECASTS_PATH.exists() else pd.DataFrame(columns=FORECAST_COLUMNS)
+forecasts = score_fpl_forecasts(forecasts, players, LIVE_SEASON, finished_gw)
+gw_started = next_gw and len(upcoming_fixtures(fixtures_live, next_gw)) < (fixtures_live["gameweek"] == next_gw).sum()
+if next_gw and not gw_started:
+    forecasts = record_fpl_forecasts(forecasts, players, LIVE_SEASON, next_gw, RUN_TIME.date().isoformat(), finished_gw)
+forecasts.to_csv(FORECASTS_PATH, index=False)
+fpl_accuracy = fpl_forecast_accuracy(forecasts[forecasts["season"] == LIVE_SEASON])
+fig_fpl_accuracy = None
+if len(fpl_accuracy):
+    display(pl_table(fpl_accuracy, precision=2, highlight_first=False))
+    gw_labels = "GW " + fpl_accuracy["gameweek"].astype(str)
+    fig_fpl_accuracy = go.Figure([
+        go.Bar(x=gw_labels, y=fpl_accuracy[col], name=name, marker_color=color,
+               text=[f"{v:.2f}" for v in fpl_accuracy[col]], textposition="outside")
+        for col, name, color in [("model_mae", "Model", PL["purple"]), ("baseline_mae", "Points per game so far", PL["grid"])]])
+    fig_fpl_accuracy.update_layout(barmode="group", yaxis_title="Average miss (points)", height=440,
+                                   title=pl_title("FPL forecasts: average miss per player",
+                                                  "Top 200 forecasts each gameweek · lower is better"),
+                                   legend=dict(orientation="h", y=-0.15))
+    fig_fpl_accuracy.show()
+else:
+    print("No FPL forecast scored yet: the first is scored after the gameweek it was made for.")
+
 pool = players[(players["status"] != "u") & ((players["minutes"] > 0) | players["preseason_points"].notna())]
 fpl_squad = pick_fpl_squad(pool, "rest_points", price_col="now_cost")
 starters = fpl_squad[fpl_squad["starter"]].copy()
@@ -647,7 +707,8 @@ dashboard_path = write_dashboard(
                           ("Home advantage", figure("fig_home_live"))],
         "FPL": [("Points leaders", figure("fig_fpl_leaders")), ("Points vs price", figure("fig_value")),
                 ("Goals vs xG", figure("fig_xg")), ("Pre-season forecast vs reality", figure("fig_forecast")),
-                ("Price changes", figure("fig_prices")), ("Squad for the rest of the season", figure("fig_squad"))],
+                ("Price changes", figure("fig_prices")), ("Squad for the rest of the season", figure("fig_squad")),
+                ("How accurate are the FPL forecasts?", figure("fig_fpl_accuracy"))],
     },
     "dashboard/live.html",
     title=f"Premier League live · {LIVE_LABEL}",
@@ -688,7 +749,13 @@ if len(tracker_summary):
                 md_table(tracker_summary.assign(Accuracy=tracker_summary["Accuracy"].map("{:.1%}".format))), ""]
 summary += ["## FPL", "", f"* Captain pick for gameweek {next_gw or '—'}: **{captain['player']}** ({captain['team']}, "
             f"v {captain['next_opponent']}, {captain['next_gw_points']:.1f} expected points)",
-            f"* Rest-of-season squad: {formation}, £{squad_cost:.1f}m", "",
+            f"* Rest-of-season squad: {formation}, £{squad_cost:.1f}m"]
+if len(fpl_accuracy):
+    last = fpl_accuracy.iloc[-1]
+    summary += [f"* Forecasts for gameweek {last['gameweek']}: off by {last['model_mae']:.2f} points per player on average "
+                f"(points per game so far: {last['baseline_mae']:.2f}); captain {last['captain']} scored "
+                f"{last['captain_points']:.0f} (best: {last['best_points']:.0f})"]
+summary += ["",
             "## Sources this run", ""] + [f"* {k}: {v}" for k, v in SOURCES.items()] + [""]
 Path("dashboard/live_summary.md").write_text("\\n".join(summary), encoding="utf-8")
 print("✓ Summary written to dashboard/live_summary.md")
