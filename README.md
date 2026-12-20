@@ -3,6 +3,7 @@
 **Done by Chin Guan Chung**
 
 [![Live season refresh](https://github.com/Chin-Guan-Chung/premier-league-analytics/actions/workflows/live-season.yml/badge.svg)](https://github.com/Chin-Guan-Chung/premier-league-analytics/actions/workflows/live-season.yml)
+[![Tests](https://github.com/Chin-Guan-Chung/premier-league-analytics/actions/workflows/tests.yml/badge.svg)](https://github.com/Chin-Guan-Chung/premier-league-analytics/actions/workflows/tests.yml)
 
 A data-science project on the Premier League in two parts:
 
@@ -43,7 +44,9 @@ pl_analytics/                              Reusable code imported by both notebo
     dashboard.py    Stand-alone HTML dashboard export
 tests/                                     pytest checks (official tables, no leakage, FPL rules, live loaders)
 scripts/run_notebook.py                    Runs a notebook headlessly (used by the scheduled workflow)
+scripts/build_live_notebook.py             Builds the live notebook from plain-text cells (edit this, then rebuild)
 .github/workflows/live-season.yml          Twice-weekly refresh of the live dashboard
+.github/workflows/tests.yml                Tests on every pull request and push to main
 dashboard/index.html                       10-season interactive charts (written by the analysis notebook)
 dashboard/live.html, live_summary.md       Live season page and a Markdown summary (written by the live notebook)
 dashboard/projection_history.csv           Final-table projection after every gameweek, for the trend charts
@@ -99,6 +102,12 @@ set `PL_LIVE_SEASON=2026-27` to choose one). Each run:
   changes, captain picks and a £100m squad for the rest of the season;
 * writes `dashboard/live.html` and `dashboard/live_summary.md` (readable on GitHub, including the mobile app).
 
+A game counts as played from the final whistle. A run in the middle of a gameweek shows the results so far and
+predicts that gameweek's remaining games. Captain picks are outfield players only.
+
+To change the notebook, edit `scripts/build_live_notebook.py` and rebuild it with
+`python scripts/build_live_notebook.py premier_league_live_season.ipynb`.
+
 Every loader uses the freshest source it can reach and records which one it used, shown at the top of the page:
 
 | Data | First choice | Fallback |
@@ -124,10 +133,16 @@ changes are not foreseen, and points deductions are not applied.
 ### Automation
 
 `.github/workflows/live-season.yml` runs every **Tuesday and Friday at 06:17 UTC**, after the weekend and the
-midweek games, or on demand from the Actions tab (including the GitHub mobile app). It runs the tests, executes
-the live notebook, commits the refreshed `dashboard/live.html`, `live_summary.md` and `projection_history.csv` to
-the default branch, and keeps
-the executed notebook as a downloadable artifact for 30 days.
+midweek games, or on demand from the Actions tab (including the GitHub mobile app). It executes the live
+notebook, then runs the tests (so the league-table tests use the fresh downloads), commits the refreshed
+`dashboard/live.html`, `live_summary.md` and `projection_history.csv` to the default branch, and keeps the
+executed notebook as a downloadable artifact for 30 days.
+
+If a main source could not be reached and a backup was used, the workflow opens an issue titled "Live season
+refresh used backup data" (or comments on the open one), so GitHub notifies you, including in the mobile app.
+It closes the issue once every main source is back.
+
+`.github/workflows/tests.yml` runs the tests on every pull request and on pushes to `main`.
 
 To publish the dashboards as a website, turn on GitHub Pages once: **Settings → Pages → Source: GitHub Actions**,
 then **Settings → Secrets and variables → Actions → Variables → `DEPLOY_PAGES` = `true`**. Scheduled workflows
