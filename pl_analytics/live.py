@@ -370,3 +370,118 @@ def club_strength_now(table, previous_ppm, weight_matches=10):
         prior = previous_ppm.get(row.team, weakest)
         strength[row.team] = (prior * weight_matches + row.Points) / (weight_matches + row.MP)
     return strength
+
+
+# ── Points deductions ────────────────────────────────────────────────────────
+DEDUCTIONS_FILE = "config/points_deductions.csv"
+
+
+def load_points_deductions(season, path=DEDUCTIONS_FILE):
+    """{club: points deducted} for `season` from a CSV with columns season, team, points, reason."""
+    try:
+        table = pd.read_csv(path, comment="#")
+    except FileNotFoundError:
+        return {}
+    table = table[table["season"].astype(str) == season]
+    return {club_name(t): int(p) for t, p in table.groupby("team")["points"].sum().items() if p}
+
+
+def apply_deductions(table, deductions):
+    """League table with points deductions taken off and positions re-ranked (adds a 'Deducted' column)."""
+    out = table.copy()
+    out["Deducted"] = out["team"].map(deductions).fillna(0).astype(int)
+    out["Points"] = out["Points"] - out["Deducted"]
+    out = out.sort_values(["Points", "GD", "GF"], ascending=False).reset_index(drop=True)
+    out["Position"] = np.arange(1, len(out) + 1)
+    return out
+
+
+# ── Injuries and suspensions → club strength ────────────────────────────────
+def club_availability(players, top_n=6):
+    """How much of each club's usual attack and defence is available next gameweek (1 = full strength).
+
+    Attack: the club's top_n midfielders and forwards by expected goal involvements (xG + xA) so far, each
+    weighted by that output. Defence: its top_n goalkeepers and defenders by minutes, weighted by minutes.
+    Each player counts by their chance of playing (FPL status and injury news).
+    """
+    p = players.assign(avail=availability(players),
+                       involvement=players["expected_goals"].fillna(0) + players["expected_assists"].fillna(0),
+                       mins=players["minutes"].fillna(0))
+
+    def index(group, weight):
+        top = group.nlargest(top_n, weight)
+        total = top[weight].sum()
+        return float((top[weight] * top["avail"]).sum() / total) if total > 0 else 1.0
+
+    attack = p[p["position"].isin(["MID", "FWD"])].groupby("team").apply(index, "involvement", include_groups=False)
+    defence = p[p["position"].isin(["GK", "DEF"])].groupby("team").apply(index, "mins", include_groups=False)
+    return pd.DataFrame({"attack": attack, "defence": defence}).fillna(1.0)
+
+
+def adjust_goal_rates(fixtures, rates, club_avail, weight=0.5):
+    """Scale expected goals for missing players: a side scores less without its attackers and concedes more
+    without its defenders. weight (0–1) is how much of a missing player's share is lost after replacements."""
+    rates = np.array(rates, float, copy=True)
+    att = lambda club: club_avail["attack"].get(club, 1.0)
+    dfn = lambda club: club_avail["defence"].get(club, 1.0)
+    for k, (home, away) in enumerate(zip(fixtures["HomeTeam"], fixtures["AwayTeam"])):
+        rates[k, 0] *= (1 - weight * (1 - att(home))) * (1 + weight * (1 - dfn(away)))
+        rates[k, 1] *= (1 - weight * (1 - att(away))) * (1 + weight * (1 - dfn(home)))
+    return rates
+
+
+# ── FPL forecast tracker ─────────────────────────────────────────────────────
+FORECAST_COLUMNS = ["season", "gameweek", "run_date", "player_id", "web_name", "position", "team",
+                    "predicted", "baseline", "total_before", "actual"]
+
+
+def record_fpl_forecasts(history, players, season, gameweek, run_date, finished_gw, top=200):
+    """Add this run's next-gameweek forecasts to the history (one snapshot per gameweek, the latest wins).
+
+    baseline = points per gameweek so far, the naive forecast to beat. Only call this before any game of
+    `gameweek` has been played, so total_before is the player's total going into it.
+    """
+    snap = players.nlargest(top, "next_gw_points")
+    snap = pd.DataFrame({
+        "season": season, "gameweek": int(gameweek), "run_date": run_date, "player_id": snap["player_id"],
+        "web_name": snap["web_name"], "position": snap["position"], "team": snap["team"],
+        "predicted": snap["next_gw_points"].round(2),
+        "baseline": (snap["total_points"].fillna(0) / max(finished_gw, 1)).round(2),
+        "total_before": snap["total_points"].fillna(0), "actual": np.nan,
+    })
+    if len(history):
+        keep = history[~((history["season"] == season) & (history["gameweek"] == gameweek))]
+        if len(keep):
+            snap = pd.concat([keep, snap], ignore_index=True)
+    return snap.reset_index(drop=True)[FORECAST_COLUMNS]
+
+
+def score_fpl_forecasts(history, players, season, finished_gw):
+    """Fill in actual points for the gameweek that has just finished (total now − total before it).
+    Only that gameweek can be scored exactly; older unscored snapshots stay blank."""
+    if not len(history):
+        return history
+    out = history.copy()
+    todo = (out["season"] == season) & (out["gameweek"] == finished_gw) & out["actual"].isna()
+    totals = players.set_index("player_id")["total_points"]
+    out.loc[todo, "actual"] = out.loc[todo, "player_id"].map(totals) - out.loc[todo, "total_before"]
+    return out
+
+
+def fpl_forecast_accuracy(history):
+    """Per scored gameweek: mean absolute error of the model and of the points-per-game baseline,
+    and the predicted captain's actual points against the best actual score in the shortlist."""
+    scored = history.dropna(subset=["actual"])
+    if not len(scored):
+        return pd.DataFrame(columns=["season", "gameweek", "players", "model_mae", "baseline_mae",
+                                     "captain", "captain_points", "best_points"])
+    rows = []
+    for (season, gw), g in scored.groupby(["season", "gameweek"]):
+        outfield = g[g["position"] != "GK"]
+        captain = (outfield if len(outfield) else g).nlargest(1, "predicted").iloc[0]
+        rows.append({"season": season, "gameweek": int(gw), "players": len(g),
+                     "model_mae": (g["predicted"] - g["actual"]).abs().mean(),
+                     "baseline_mae": (g["baseline"] - g["actual"]).abs().mean(),
+                     "captain": captain["web_name"], "captain_points": captain["actual"],
+                     "best_points": g["actual"].max()})
+    return pd.DataFrame(rows)

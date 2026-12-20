@@ -1,0 +1,3 @@
+# Points deductions applied to the live table and the projected final table.
+# One row per deduction: season (e.g. 2026-27), club name as in the table, points deducted, reason.
+season,team,points,reason
