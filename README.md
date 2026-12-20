@@ -14,6 +14,12 @@ A data-science project on the Premier League in two parts:
    **Latest results: [`dashboard/live_summary.md`](dashboard/live_summary.md)** (interactive charts in
    `dashboard/live.html`).
 
+| Live tracker: projected final table | Live tracker: next gameweek | 10-season study: predicted players |
+|:-:|:-:|:-:|
+| ![Projected final table](docs/images/live-final-table.png) | ![Next gameweek predictions](docs/images/live-next-gameweek.png) | ![Top projected players with 80% ranges](docs/images/index-xi-fpl-squad.png) |
+
+_Screenshots from December 2026 (after gameweek 15). A write-up of the project: [`docs/season_writeup.md`](docs/season_writeup.md)._
+
 ### Part 1: the five questions
 
 | # | Question | How it is answered |
@@ -48,6 +54,9 @@ scripts/run_notebook.py                    Runs a notebook headlessly (used by t
 scripts/build_live_notebook.py             Builds the live notebook from plain-text cells (edit this, then rebuild)
 .github/workflows/live-season.yml          Twice-weekly refresh of the live dashboard
 .github/workflows/tests.yml                Tests on every pull request and push to main
+.github/workflows/release.yml              Manual release: version, changelog and GitHub release from commit messages
+scripts/release_notes.py                   Next version and release notes from "type: summary" commits
+docs/                                      Write-up and README screenshots
 dashboard/index.html                       10-season interactive charts (written by the analysis notebook)
 dashboard/live.html, live_summary.md       Live season page and a Markdown summary (written by the live notebook)
 dashboard/projection_history.csv           Final-table projection after every gameweek, for the trend charts
@@ -203,6 +212,13 @@ The datasets are community-maintained; check each source's terms before redistri
   complete measure of football ability.
 * Player forecasts are transfer-aware up to Gameweek 1. Later moves, loans and injuries are not visible to them.
 * This is an educational analysis, not betting advice.
+
+## Releases
+
+Releases are made by hand from the GitHub app: **Actions → Release → Run workflow**. It reads the commit
+messages since the last release, picks the next version (a breaking change bumps the major number, a `feat`
+the minor, anything else the patch; or choose the bump), adds a section to `CHANGELOG.md`, tags the commit and
+publishes a GitHub release with the notes. The automatic dashboard refreshes are left out of the notes.
 
 ## Contributing
 
