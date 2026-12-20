@@ -1,6 +1,6 @@
 # Premier League live · 2026/27
 
-_Updated 18 Dec 2026, 12:58 UTC, after gameweek 15. Interactive charts: [dashboard/live.html](live.html)._
+_Updated 20 Dec 2026, 15:43 UTC, after gameweek 15. Interactive charts: [dashboard/live.html](live.html)._
 
 ## Table
 
@@ -27,20 +27,47 @@ _Updated 18 Dec 2026, 12:58 UTC, after gameweek 15. Interactive charts: [dashboa
 | 19 | Man United | 15 | 2 | 5 | 8 | -13 | 11 | LLLWL |
 | 20 | Crystal Palace | 15 | 3 | 2 | 10 | -16 | 11 | LLLDW |
 
-## Gameweek 16 predictions
+## Projected final table
+
+_10,000 simulations of the 230 games left; points range covers 80% of outcomes._
+
+| # | Club | Pts now | Projected pts | Title | Top 4 | Relegated |
+|---|---|---|---|---|---|---|
+| 1 | Arsenal | 34 | 84 (77–91) | 90% | >99% | – |
+| 2 | Man City | 28 | 72 (64–80) | 7% | 88% | – |
+| 3 | Brentford | 25 | 67 (59–74) | 2% | 65% | – |
+| 4 | Brighton | 27 | 64 (57–72) | 1% | 48% | – |
+| 5 | Liverpool | 26 | 64 (56–71) | <1% | 40% | – |
+| 6 | Aston Villa | 22 | 60 (52–68) | <1% | 20% | – |
+| 7 | Leeds | 24 | 59 (51–67) | <1% | 15% | <1% |
+| 8 | Bournemouth | 22 | 57 (49–65) | <1% | 9% | <1% |
+| 9 | Chelsea | 23 | 57 (49–65) | <1% | 10% | <1% |
+| 10 | Hull | 24 | 52 (44–60) | – | 2% | <1% |
+| 11 | Newcastle | 22 | 52 (44–60) | – | 2% | <1% |
+| 12 | Tottenham | 20 | 48 (40–55) | – | <1% | 2% |
+| 13 | Everton | 18 | 47 (39–55) | – | <1% | 3% |
+| 14 | Nott'm Forest | 15 | 46 (38–53) | – | <1% | 4% |
+| 15 | Fulham | 13 | 41 (33–48) | – | <1% | 17% |
+| 16 | Sunderland | 13 | 40 (32–48) | – | – | 22% |
+| 17 | Man United | 11 | 38 (30–46) | – | – | 33% |
+| 18 | Crystal Palace | 11 | 34 (27–42) | – | – | 59% |
+| 19 | Coventry | 15 | 33 (26–39) | – | – | 74% |
+| 20 | Ipswich | 12 | 30 (23–37) | – | – | 85% |
+
+## Gameweek 17 predictions
 
 | Home | Away | Home win | Draw | Away win | Predicted score |
 |---|---|---|---|---|---|
-| Brentford | Newcastle | 57% | 26% | 18% | 1.8 – 1.0 |
-| Bournemouth | Coventry | 70% | 19% | 10% | 2.2 – 0.8 |
-| Leeds | Fulham | 44% | 29% | 27% | 1.6 – 1.1 |
-| Man City | Hull | 64% | 20% | 15% | 2.1 – 0.9 |
-| Liverpool | Tottenham | 58% | 23% | 19% | 1.8 – 1.1 |
-| Brighton | Ipswich | 70% | 18% | 12% | 2.1 – 0.8 |
-| Nott'm Forest | Everton | 49% | 26% | 25% | 1.5 – 1.2 |
-| Sunderland | Crystal Palace | 50% | 24% | 25% | 1.5 – 1.2 |
-| Arsenal | Man United | 65% | 23% | 12% | 2.7 – 0.8 |
-| Chelsea | Aston Villa | 39% | 24% | 38% | 1.5 – 1.6 |
+| Aston Villa | Leeds | 50% | 25% | 24% | 1.6 – 1.2 |
+| Everton | Sunderland | 44% | 23% | 33% | 1.6 – 1.2 |
+| Fulham | Brighton | 24% | 36% | 40% | 1.2 – 1.5 |
+| Ipswich | Brentford | 19% | 18% | 62% | 0.9 – 2.1 |
+| Tottenham | Bournemouth | 33% | 29% | 38% | 1.3 – 1.4 |
+| Hull | Liverpool | 27% | 28% | 45% | 1.2 – 1.5 |
+| Newcastle | Man City | 27% | 28% | 46% | 1.2 – 1.8 |
+| Coventry | Chelsea | 24% | 24% | 52% | 1.1 – 1.8 |
+| Man United | Nott'm Forest | 34% | 21% | 44% | 1.5 – 1.4 |
+| Crystal Palace | Arsenal | 19% | 21% | 60% | 1.0 – 2.5 |
 
 ## Model tracker (pre-season model, this season's matches)
 
@@ -52,8 +79,8 @@ _Updated 18 Dec 2026, 12:58 UTC, after gameweek 15. Interactive charts: [dashboa
 
 ## FPL
 
-* Captain pick for gameweek 16: **Bart Verbruggen** (Brighton, v Ipswich (H), 7.3 expected points)
-* Rest-of-season squad: 4-4-2, £100.0m
+* Captain pick for gameweek 17: **Erling Haaland** (Man City, v Newcastle (A), 5.8 expected points)
+* Rest-of-season squad: 3-4-3, £100.0m
 
 ## Sources this run
 
