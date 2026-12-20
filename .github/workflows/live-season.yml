@@ -39,11 +39,12 @@ jobs:
           key: data-cache-${{ github.run_id }}
           restore-keys: data-cache-
 
-      - name: Run tests
-        run: python -m pytest
-
       - name: Run the live season notebook
         run: python scripts/run_notebook.py premier_league_live_season.ipynb executed_live_season.ipynb
+
+      # After the notebook, so the league-table tests run on the data it has just downloaded
+      - name: Run tests
+        run: python -m pytest
 
       - name: Keep the executed notebook for 30 days
         uses: actions/upload-artifact@v4
