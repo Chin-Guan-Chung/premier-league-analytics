@@ -134,25 +134,59 @@ def tidy_fpl_fixtures(raw, teams):
         "AwayTeam": pd.to_numeric(raw["team_a"]).map(teams),
         "FTHG": pd.to_numeric(raw["team_h_score"], errors="coerce"),
         "FTAG": pd.to_numeric(raw["team_a_score"], errors="coerce"),
-        "finished": raw["finished"].astype(str).str.lower().eq("true"),
+        "finished": _flag(raw, "finished") | _flag(raw, "finished_provisional"),
     })
     return fixtures.sort_values(["kickoff", "HomeTeam"], na_position="last").reset_index(drop=True)
 
 
+def _flag(raw, column):
+    """A true/false FPL column read from JSON or CSV; missing columns count as false.
+
+    `finished_provisional` turns true at the final whistle, `finished` only once bonus points are confirmed
+    (often hours later), so a game counts as played when either is true.
+    """
+    if column not in raw:
+        return pd.Series(False, index=raw.index)
+    return raw[column].astype(str).str.lower().eq("true")
+
+
 def gameweek_status(fixtures, events=None):
-    """(last gameweek with every fixture played, next gameweek still to play). Postponed games have no gameweek."""
+    """(last gameweek with every fixture played, earliest gameweek with a game still to play).
+
+    Worked out from the fixtures themselves, so a run in the middle of a gameweek predicts that gameweek's
+    remaining games instead of skipping to the one FPL calls "next". The API's events are only a fallback
+    when there are no fixtures. Postponed games have no gameweek and are ignored here.
+    """
+    scheduled = fixtures.dropna(subset=["gameweek"]) if "gameweek" in fixtures else fixtures
+    if len(scheduled):
+        open_gws = scheduled.loc[~scheduled["finished"], "gameweek"]
+        next_gw = int(open_gws.min()) if len(open_gws) else None
+        played = scheduled.loc[scheduled["finished"], "gameweek"]
+        finished_gw = (next_gw - 1) if next_gw else (int(played.max()) if len(played) else 0)
+        return finished_gw, next_gw
     if events is not None and {"finished", "is_next"} <= set(events.columns):
         done = events.loc[events["finished"].astype(bool), "id"]
         upcoming = events.loc[events["is_next"].astype(bool), "id"]
         finished_gw = int(done.max()) if len(done) else 0
         next_gw = int(upcoming.iloc[0]) if len(upcoming) else None
         return finished_gw, next_gw
-    scheduled = fixtures.dropna(subset=["gameweek"])
-    open_gws = scheduled.loc[~scheduled["finished"], "gameweek"]
-    next_gw = int(open_gws.min()) if len(open_gws) else None
-    played = scheduled.loc[scheduled["finished"], "gameweek"]
-    finished_gw = (next_gw - 1) if next_gw else (int(played.max()) if len(played) else 0)
-    return finished_gw, next_gw
+    return 0, 1
+
+
+def upcoming_fixtures(fixtures, gameweek):
+    """The games of `gameweek` not played yet."""
+    return fixtures[(fixtures["gameweek"] == gameweek) & ~fixtures["finished"]]
+
+
+def progress_label(fixtures, finished_gw, next_gw):
+    """'gameweek 15', or 'gameweek 15 and 4 of 10 games of gameweek 16' in the middle of a gameweek."""
+    label = f"gameweek {finished_gw}"
+    if next_gw:
+        games = fixtures[fixtures["gameweek"] == next_gw]
+        played = int(games["finished"].sum())
+        if played:
+            label += f" and {played} of {len(games)} games of gameweek {next_gw}"
+    return label
 
 
 # ── Match results ────────────────────────────────────────────────────────────
