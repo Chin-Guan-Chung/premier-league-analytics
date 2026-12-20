@@ -41,6 +41,8 @@ jobs:
           restore-keys: data-cache-
 
       - name: Run the live season notebook
+        env:
+          FPL_TEAM_ID: ${{ vars.FPL_TEAM_ID }}   # optional: your FPL team, for the weekly briefing
         run: python scripts/run_notebook.py premier_league_live_season.ipynb executed_live_season.ipynb
 
       # After the notebook, so the league-table tests run on the data it has just downloaded
@@ -67,6 +69,27 @@ jobs:
           gameweek=$(grep -oP 'after gameweek \K[0-9]+' dashboard/live_summary.md | head -1)
           git commit -m "chore: refresh live season after gameweek ${gameweek}"
           git push
+
+      # The briefing goes in one long-running issue, so each week's comment notifies you in the GitHub app
+      - name: Post the FPL briefing
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          [ -s fpl_briefing.md ] || { echo "No briefing this run."; exit 0; }
+          title="Weekly FPL briefing"
+          issue=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -z "$issue" ]; then
+            issue=$(gh issue create --title "$title" --body "The scheduled refresh posts your FPL briefing here as a comment." | grep -oE '[0-9]+$')
+          fi
+          { cat fpl_briefing.md; printf '\n\ncc @%s\n' "${{ github.repository_owner }}"; } > briefing_comment.md
+          gh issue comment "$issue" --body-file briefing_comment.md
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -sS -o /dev/null -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" --data-urlencode "text@fpl_briefing.md"
+          fi
 
       # One open issue at a time: GitHub notifies the owner (also in the mobile app) when it opens or gets a comment
       - name: Report backup data sources

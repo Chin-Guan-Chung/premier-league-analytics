@@ -52,7 +52,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from IPython.display import display
+from IPython.display import Markdown, display
 from sklearn.metrics import accuracy_score, log_loss
 
 from pl_analytics.theme import *          # PL colours, Plotly template, table and tile helpers
@@ -61,6 +61,7 @@ from pl_analytics.features import *       # league tables, match and player feat
 from pl_analytics.models import *         # pipelines, FPL-squad optimiser, calibration
 from pl_analytics.live import *           # live-season loaders, upcoming-fixture features, FPL projections
 from pl_analytics.simulation import *     # final-table projection (Monte Carlo season)
+from pl_analytics.fpl_team import *       # personal FPL assistant (needs FPL_TEAM_ID)
 from pl_analytics.charts import draw_xi_pitch
 from pl_analytics.dashboard import write_dashboard
 
@@ -688,6 +689,48 @@ display(pl_table(fpl_squad.assign(Role=np.where(fpl_squad["player_id"] == captai
                                   "next_opponent": "Next"}), precision=1, highlight_first=False))
 ''')
 
+md("""
+### 6.3 · Your FPL team
+
+Set your FPL team ID (the number in the address of your FPL "Points" page) as `FPL_TEAM_ID`: an environment
+variable, or a repository variable for the scheduled refresh. The notebook reads your team at the last deadline,
+counts your free transfers from your transfer history, and suggests transfers judged on the next five
+gameweeks (free ones when they gain more than half a point, one four-point hit only if it gains more than 4.5),
+then the captain, vice-captain, starting XI and bench order for the coming gameweek. Selling prices are taken as
+today's prices, because the public API does not show what you paid.
+""")
+code('''
+FPL_TEAM_ID = os.environ.get("FPL_TEAM_ID", "").strip()
+my_briefing, my_moves, my_lineup, fig_my_team = "", pd.DataFrame(), pd.DataFrame(), None
+if not FPL_TEAM_ID:
+    print("No FPL_TEAM_ID set: skipping the personal briefing.")
+elif not next_gw:
+    print("The season is over: no briefing.")
+elif gw_started:
+    print(f"Gameweek {next_gw} is under way: the briefing comes with the next refresh after it ends.")
+else:
+    try:
+        HORIZON = list(range(next_gw, min(next_gw + 5, GAMEWEEKS + 1)))
+        players["horizon_points"] = horizon_points(players, "rate", fixtures_live, strength, HORIZON)
+        my_raw = load_my_team(FPL_TEAM_ID, finished_gw)               # the team as it stood at the last deadline
+        my_free = free_transfers(my_raw["history"], next_gw)
+        my_bank = bank(my_raw)
+        my_moves, my_new_squad, my_bank_after = suggest_transfers(my_squad(my_raw, players), players, my_bank, my_free)
+        my_lineup = best_lineup(my_new_squad)
+        my_name = my_raw["entry"].get("name") or "Your team"
+        my_briefing = briefing_markdown(my_name, next_gw, my_lineup, my_moves, my_free, my_bank, len(HORIZON))
+        SOURCES["Your FPL team"] = "FPL API"
+        display(Markdown(my_briefing))
+        starters_mine = my_lineup[my_lineup["role"] != "Bench"].assign(captain=lambda d: d["role"] == "Captain")
+        fig_my_team = draw_xi_pitch(starters_mine, "next_gw_points", f"{my_name} · gameweek {next_gw}",
+                                    "After the suggested transfers · number = expected points · (C) = captain")
+        fig_my_team.show()
+    except Exception as exc:                                          # never let this stop the refresh
+        SOURCES["Your FPL team"] = "not available"
+        print(f"Could not build the briefing: {type(exc).__name__}: {exc}")
+Path("fpl_briefing.md").write_text(my_briefing, encoding="utf-8")    # posted as an issue comment by the workflow
+''')
+
 md("# 7 · Dashboard and summary")
 code('''
 figure = lambda name: globals().get(name)
@@ -709,6 +752,7 @@ dashboard_path = write_dashboard(
                 ("Goals vs xG", figure("fig_xg")), ("Pre-season forecast vs reality", figure("fig_forecast")),
                 ("Price changes", figure("fig_prices")), ("Squad for the rest of the season", figure("fig_squad")),
                 ("How accurate are the FPL forecasts?", figure("fig_fpl_accuracy"))],
+        **({"My team": [("Suggested team for gameweek " + str(next_gw), figure("fig_my_team"))]} if fig_my_team else {}),
     },
     "dashboard/live.html",
     title=f"Premier League live · {LIVE_LABEL}",
@@ -755,6 +799,8 @@ if len(fpl_accuracy):
     summary += [f"* Forecasts for gameweek {last['gameweek']}: off by {last['model_mae']:.2f} points per player on average "
                 f"(points per game so far: {last['baseline_mae']:.2f}); captain {last['captain']} scored "
                 f"{last['captain_points']:.0f} (best: {last['best_points']:.0f})"]
+if my_briefing:
+    summary += ["", my_briefing.replace("## ", "## My FPL team · ", 1)]
 summary += ["",
             "## Sources this run", ""] + [f"* {k}: {v}" for k, v in SOURCES.items()] + [""]
 Path("dashboard/live_summary.md").write_text("\\n".join(summary), encoding="utf-8")
