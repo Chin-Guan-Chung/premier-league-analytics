@@ -59,7 +59,7 @@ jobs:
           # Credit the refresh to the repository owner (GitHub's private no-reply address, so no email is exposed)
           git config user.name "Chin-Guan-Chung"
           git config user.email "230935239+Chin-Guan-Chung@users.noreply.github.com"
-          git add dashboard/live.html dashboard/live_summary.md dashboard/projection_history.csv
+          git add dashboard/live.html dashboard/live_summary.md dashboard/projection_history.csv dashboard/fpl_forecast_history.csv
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0
