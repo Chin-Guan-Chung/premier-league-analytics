@@ -1,86 +1,105 @@
 # Premier League live · 2026/27
 
-_Updated 25 Dec 2026, 13:59 UTC, after gameweek 16. Interactive charts: [dashboard/live.html](live.html)._
+_Updated 29 Dec 2026, 15:04 UTC, after gameweek 17. Interactive charts: [dashboard/live.html](live.html)._
 
 ## Table
 
 | # | Club | MP | W | D | L | GD | Pts | Form |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Arsenal | 16 | 11 | 4 | 1 | 14 | 37 | DDDWW |
-| 2 | Man City | 16 | 9 | 4 | 3 | 11 | 31 | DWDDW |
-| 3 | Brighton | 16 | 9 | 3 | 4 | 21 | 30 | LDDWW |
-| 4 | Liverpool | 16 | 8 | 5 | 3 | 7 | 29 | DWLDW |
-| 5 | Leeds | 16 | 7 | 6 | 3 | 10 | 27 | WLWDW |
-| 6 | Brentford | 16 | 6 | 7 | 3 | 12 | 25 | WDDWL |
-| 7 | Aston Villa | 16 | 6 | 7 | 3 | 6 | 25 | DWDWW |
-| 8 | Newcastle | 16 | 7 | 4 | 5 | 4 | 25 | WWLWW |
-| 9 | Hull | 16 | 6 | 6 | 4 | 6 | 24 | WDWWL |
-| 10 | Chelsea | 16 | 7 | 2 | 7 | 1 | 23 | LWWDL |
-| 11 | Bournemouth | 16 | 6 | 5 | 5 | 0 | 23 | WDLLD |
-| 12 | Tottenham | 16 | 5 | 5 | 6 | 0 | 20 | WDDLL |
-| 13 | Nott'm Forest | 16 | 4 | 6 | 6 | -4 | 18 | WDDDW |
-| 14 | Everton | 16 | 4 | 6 | 6 | -5 | 18 | DLDLL |
-| 15 | Coventry | 16 | 5 | 1 | 10 | -17 | 16 | LWLLD |
-| 16 | Sunderland | 16 | 3 | 5 | 8 | -11 | 14 | LLWDD |
-| 17 | Fulham | 16 | 2 | 7 | 7 | -8 | 13 | LDDLL |
-| 18 | Crystal Palace | 16 | 3 | 3 | 10 | -16 | 12 | LLDWD |
-| 19 | Ipswich | 16 | 3 | 3 | 10 | -17 | 12 | DLLLL |
-| 20 | Man United | 16 | 2 | 5 | 9 | -14 | 11 | LLWLL |
+| 1 | Arsenal | 17 | 11 | 5 | 1 | 14 | 38 | DDWWD |
+| 2 | Man City | 17 | 10 | 4 | 3 | 12 | 34 | WDDWW |
+| 3 | Brighton | 17 | 10 | 3 | 4 | 25 | 33 | DDWWW |
+| 4 | Liverpool | 17 | 8 | 6 | 3 | 7 | 30 | WLDWD |
+| 5 | Aston Villa | 17 | 7 | 7 | 3 | 8 | 28 | WDWWW |
+| 6 | Leeds | 17 | 7 | 6 | 4 | 8 | 27 | LWDWL |
+| 7 | Brentford | 17 | 6 | 8 | 3 | 12 | 26 | DDWLD |
+| 8 | Chelsea | 17 | 8 | 2 | 7 | 3 | 26 | WWDLW |
+| 9 | Hull | 17 | 6 | 7 | 4 | 6 | 25 | DWWLD |
+| 10 | Newcastle | 17 | 7 | 4 | 6 | 3 | 25 | WLWWL |
+| 11 | Tottenham | 17 | 6 | 5 | 6 | 1 | 23 | DDLLW |
+| 12 | Bournemouth | 17 | 6 | 5 | 6 | -1 | 23 | DLLDL |
+| 13 | Nott'm Forest | 17 | 4 | 6 | 7 | -6 | 18 | DDDWL |
+| 14 | Everton | 17 | 4 | 6 | 7 | -7 | 18 | LDLLL |
+| 15 | Sunderland | 17 | 4 | 5 | 8 | -9 | 17 | LWDDW |
+| 16 | Coventry | 17 | 5 | 1 | 11 | -19 | 16 | WLLDL |
+| 17 | Man United | 17 | 3 | 5 | 9 | -12 | 14 | LWLLW |
+| 18 | Fulham | 17 | 2 | 7 | 8 | -12 | 13 | DDLLL |
+| 19 | Crystal Palace | 17 | 3 | 4 | 10 | -16 | 13 | LDWDD |
+| 20 | Ipswich | 17 | 3 | 4 | 10 | -17 | 13 | LLLLD |
 
 ## Projected final table
 
-_10,000 simulations of the 220 games left; points range covers 80% of outcomes._
+_10,000 simulations of the 210 games left; points range covers 80% of outcomes._
 
 | # | Club | Pts now | Projected pts | Title | Top 4 | Relegated |
 |---|---|---|---|---|---|---|
-| 1 | Arsenal | 37 | 84 (77–91) | 90% | >99% | – |
-| 2 | Man City | 31 | 73 (65–80) | 8% | 90% | – |
-| 3 | Brighton | 30 | 67 (59–74) | 2% | 65% | – |
-| 4 | Liverpool | 29 | 64 (56–72) | <1% | 43% | – |
-| 5 | Aston Villa | 25 | 62 (55–70) | <1% | 33% | – |
-| 6 | Brentford | 25 | 61 (54–69) | <1% | 28% | – |
-| 7 | Leeds | 27 | 60 (53–68) | <1% | 23% | – |
-| 8 | Newcastle | 25 | 56 (48–64) | <1% | 7% | <1% |
-| 9 | Bournemouth | 23 | 55 (48–63) | <1% | 6% | <1% |
-| 10 | Chelsea | 23 | 54 (47–62) | <1% | 3% | <1% |
-| 11 | Hull | 24 | 51 (43–59) | <1% | 1% | <1% |
-| 12 | Nott'm Forest | 18 | 48 (40–55) | – | <1% | 2% |
-| 13 | Tottenham | 20 | 46 (39–54) | – | <1% | 3% |
-| 14 | Everton | 18 | 46 (39–54) | – | <1% | 3% |
-| 15 | Sunderland | 14 | 39 (32–47) | – | – | 22% |
-| 16 | Man United | 11 | 38 (30–46) | – | – | 30% |
-| 17 | Fulham | 13 | 38 (30–45) | – | – | 29% |
-| 18 | Crystal Palace | 12 | 34 (27–42) | – | – | 58% |
-| 19 | Coventry | 16 | 34 (27–41) | – | – | 63% |
-| 20 | Ipswich | 12 | 29 (22–35) | – | – | 91% |
+| 1 | Arsenal | 38 | 82 (75–89) | 81% | >99% | – |
+| 2 | Man City | 34 | 74 (66–81) | 13% | 93% | – |
+| 3 | Brighton | 33 | 70 (62–77) | 5% | 82% | – |
+| 4 | Aston Villa | 28 | 64 (57–72) | 1% | 46% | – |
+| 5 | Liverpool | 30 | 63 (56–71) | <1% | 36% | – |
+| 6 | Brentford | 26 | 59 (52–66) | <1% | 16% | <1% |
+| 7 | Leeds | 27 | 58 (51–66) | <1% | 11% | <1% |
+| 8 | Chelsea | 26 | 56 (48–63) | <1% | 6% | <1% |
+| 9 | Newcastle | 25 | 55 (48–63) | <1% | 5% | <1% |
+| 10 | Bournemouth | 23 | 53 (46–61) | <1% | 3% | <1% |
+| 11 | Hull | 25 | 51 (44–58) | – | 1% | <1% |
+| 12 | Tottenham | 23 | 49 (42–56) | – | 1% | 1% |
+| 13 | Nott'm Forest | 18 | 45 (38–53) | – | <1% | 4% |
+| 14 | Sunderland | 17 | 43 (36–50) | – | <1% | 8% |
+| 15 | Everton | 18 | 42 (35–50) | – | – | 10% |
+| 16 | Man United | 14 | 42 (34–49) | – | – | 12% |
+| 17 | Fulham | 13 | 35 (28–42) | – | – | 49% |
+| 18 | Crystal Palace | 13 | 35 (28–42) | – | – | 51% |
+| 19 | Coventry | 16 | 33 (26–39) | – | – | 74% |
+| 20 | Ipswich | 13 | 29 (23–35) | – | – | 90% |
 
-## Gameweek 17 predictions
+## Gameweek 18 predictions
 
 | Home | Away | Home win | Draw | Away win | Predicted score |
 |---|---|---|---|---|---|
-| Aston Villa | Leeds | 47% | 30% | 22% | 1.7 – 1.2 |
-| Everton | Sunderland | 47% | 24% | 29% | 1.5 – 0.9 |
-| Fulham | Brighton | 29% | 25% | 46% | 1.0 – 1.8 |
-| Ipswich | Brentford | 19% | 21% | 59% | 1.1 – 1.9 |
-| Tottenham | Bournemouth | 29% | 32% | 40% | 1.3 – 1.5 |
-| Hull | Liverpool | 28% | 27% | 46% | 1.2 – 1.6 |
-| Newcastle | Man City | 29% | 29% | 42% | 1.2 – 1.8 |
-| Coventry | Chelsea | 27% | 23% | 50% | 1.1 – 1.6 |
-| Man United | Nott'm Forest | 35% | 24% | 41% | 1.4 – 1.5 |
-| Crystal Palace | Arsenal | 18% | 20% | 62% | 0.8 – 2.3 |
+| Hull | Leeds | 32% | 29% | 39% | 1.1 – 1.4 |
+| Tottenham | Brighton | 28% | 29% | 43% | 1.2 – 1.7 |
+| Everton | Man City | 18% | 26% | 56% | 1.1 – 2.0 |
+| Coventry | Brentford | 18% | 24% | 57% | 0.9 – 1.8 |
+| Crystal Palace | Bournemouth | 28% | 32% | 41% | 1.1 – 1.6 |
+| Fulham | Arsenal | 19% | 21% | 61% | 0.8 – 2.1 |
+| Man United | Sunderland | 40% | 32% | 28% | 1.5 – 1.0 |
+| Newcastle | Nott'm Forest | 37% | 31% | 31% | 1.6 – 1.2 |
+| Aston Villa | Liverpool | 47% | 30% | 23% | 1.9 – 1.2 |
+| Ipswich | Chelsea | 24% | 24% | 52% | 1.0 – 1.7 |
 
 ## Model tracker (pre-season model, this season's matches)
 
 | Predictor | Accuracy | Brier score | Matches |
 |---|---|---|---|
-| Random forest (frozen at season start) | 46.9% | 0.62 | 160 |
-| Always home win | 43.1% | — | 160 |
-| Bookmakers' favourite | 47.5% | 0.62 | 160 |
+| Random forest (frozen at season start) | 47.6% | 0.62 | 170 |
+| Always home win | 42.4% | — | 170 |
+| Bookmakers' favourite | 48.2% | 0.62 | 170 |
 
 ## FPL
 
-* Captain pick for gameweek 17: **Bruno Borges Fernandes** (Man United, v Nott'm Forest (H), 6.0 expected points)
+* Captain pick for gameweek 18: **Erling Haaland** (Man City, v Everton (A), 6.4 expected points)
 * Rest-of-season squad: 3-5-2, £100.0m
+* Forecasts for gameweek 17: off by 2.28 points per player on average (points per game so far: 2.41); captain B.Fernandes scored 6 (best: 17)
+
+## My FPL team · Photo's Team: gameweek 18 briefing
+
+Free transfers: 5 · bank £0.0m · transfers judged on the next 5 gameweeks
+
+**Transfers**
+
+* White (Arsenal) → **Bogle** (Leeds), £4.9m: +5.2 points
+* Crooks (Hull) → **Slater** (Hull), £4.5m: +5.6 points
+* Tzolakis (Hull) → **Roefs** (Sunderland), £4.8m: +1.1 points
+
+**Captain:** Haaland (Man City, v Everton (A), 6.4 expected points) · **vice:** Barnes
+
+**Starting XI (4-3-3):** Verbruggen · Gabriel, De Cuyper, Van Hecke, Bogle · Barnes, Tavernier, Groß · Haaland, Evanilson, Calvert-Lewin
+
+**Bench:** 1. Roefs, 2. Wirtz, 3. Konsa, 4. Slater
+
+_Based on the team at the last deadline; selling prices taken as today's prices._
 
 ## Sources this run
 
@@ -88,4 +107,4 @@ _10,000 simulations of the 220 games left; points range covers 80% of outcomes._
 * Results 2026/27: football-data.co.uk
 * Results, past seasons: football-data.co.uk
 * Upcoming odds: not available
-* Your FPL team: not available
+* Your FPL team: FPL API
