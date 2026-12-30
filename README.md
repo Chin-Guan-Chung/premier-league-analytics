@@ -50,6 +50,7 @@ pl_analytics/                              Reusable code imported by both notebo
     simulation.py   Final-table projection: Monte Carlo season with the Poisson goals model, and its backtest
     charts.py       Pitch chart shared by the notebook and the dashboard
     dashboard.py    Stand-alone HTML dashboard export
+    archive.py      Gameweek picker: a saved copy of the live page after every gameweek
 tests/                                     pytest checks (official tables, no leakage, FPL rules, live loaders)
 scripts/run_notebook.py                    Runs a notebook headlessly (used by the scheduled workflow)
 scripts/build_live_notebook.py             Builds the live notebook from plain-text cells (edit this, then rebuild)
@@ -61,6 +62,7 @@ docs/                                      Write-up and README screenshots
 dashboard/index.html                       10-season interactive charts (written by the analysis notebook)
 dashboard/live.html, live_summary.md       Live season page and a Markdown summary (written by the live notebook)
 dashboard/projection_history.csv           Final-table projection after every gameweek, for the trend charts
+dashboard/archive/<season>/                The live page as it was after each gameweek, for the gameweek picker
 dashboard/fpl_forecast_history.csv         Each gameweek's FPL forecasts and, once played, the actual points
 config/points_deductions.csv               Points deductions applied to the live table and the projection
 data_cache/                                Downloaded CSVs (created on first run)
@@ -122,6 +124,11 @@ Next gameweek's predicted scores allow for injuries and suspensions: each club's
 midfielders and forwards, weighted by xG + xA) and defence (goalkeepers and defenders, weighted by minutes),
 from FPL's injury news. The FPL tab also tracks the forecasts: each gameweek's top 200 are saved before it starts
 and scored against the actual points afterwards, next to the "points per game so far" baseline.
+
+**Gameweek picker:** the drop-down at the top of the live page switches between the latest version and the page
+as it was after any earlier gameweek, so you can look back at what the tracker predicted at the time. Each
+refresh between gameweeks saves a copy in `dashboard/archive/<season>/` (the latest run for a gameweek wins);
+runs during a gameweek do not, so a copy never holds a half-played week.
 
 A game counts as played from the final whistle. A run in the middle of a gameweek shows the results so far and
 predicts that gameweek's remaining games. Captain picks are outfield players only.
