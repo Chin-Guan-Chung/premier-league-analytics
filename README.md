@@ -11,8 +11,9 @@ A data-science project on the Premier League in two parts:
    scikit-learn, then checks every forecast against the 2025/26 season that none of the models saw.
 2. **A live season tracker** that follows the season in progress and **updates itself twice a week**: the live
    table, a projected final table, predictions for the next gameweek, how the models are doing, and FPL picks.
-   **Latest results: [`dashboard/live_summary.md`](dashboard/live_summary.md)** (interactive charts in
-   `dashboard/live.html`).
+   Latest results as text: [`dashboard/live_summary.md`](dashboard/live_summary.md).
+
+**Interactive dashboards:** [Live season tracker](https://chin-guan-chung.github.io/premier-league-analytics/live.html) · [10-season study (2015/16 – 2024/25)](https://chin-guan-chung.github.io/premier-league-analytics/index.html)
 
 | Live tracker: projected final table | Live tracker: next gameweek | 10-season study: predicted players |
 |:-:|:-:|:-:|
@@ -94,14 +95,17 @@ python -m pytest
 
 ## The dashboards
 
+Both are published with GitHub Pages after every refresh:
+**[live season tracker](https://chin-guan-chung.github.io/premier-league-analytics/live.html)** and **[10-season study](https://chin-guan-chung.github.io/premier-league-analytics/index.html)**.
+
 * **`dashboard/index.html`** (written by the 10-season notebook): club trends, league tables, player leaderboards,
   the predicted XI and FPL squad, price movers, match calibration and the 2025/26 reality check.
 * **`dashboard/live.html`** (written by the live notebook, refreshed twice a week): the live table, the projected
   final table, next-gameweek predictions, the model tracker and FPL picks. Sized for a phone screen.
 
-The two pages link to each other. Open them in any browser; no Python is needed. Plotly.js loads from the jsDelivr
-CDN, so the pages need an internet connection. Turn on GitHub Pages (see [Automation](#automation)) to open them
-from a link.
+The two pages link to each other. Open them from the links above, or open the files in any browser; no Python is
+needed. Plotly.js loads from the jsDelivr CDN, so the pages need an internet connection. If a page looks out of
+date, reload it with Ctrl + Shift + R: the date at the top says when it was last updated.
 
 ## Live season tracker
 
@@ -187,9 +191,9 @@ It closes the issue once every main source is back.
 
 `.github/workflows/tests.yml` runs the tests on every pull request and on pushes to `main`.
 
-To publish the dashboards as a website, turn on GitHub Pages once: **Settings → Pages → Source: GitHub Actions**,
-then **Settings → Secrets and variables → Actions → Variables → `DEPLOY_PAGES` = `true`**. Scheduled workflows
-only run from the default branch, so the automation starts once this work is merged.
+After each refresh the workflow republishes the `dashboard` folder with GitHub Pages (the links at the top of this
+README). Pages is switched on in **Settings → Pages → Source: GitHub Actions**, with the repository variable
+`DEPLOY_PAGES` set to `true`; delete the variable to stop publishing.
 
 ## Data sources
 
