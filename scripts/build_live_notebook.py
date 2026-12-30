@@ -64,6 +64,7 @@ from pl_analytics.simulation import *     # final-table projection (Monte Carlo 
 from pl_analytics.fpl_team import *       # personal FPL assistant (needs FPL_TEAM_ID)
 from pl_analytics.charts import draw_xi_pitch
 from pl_analytics.dashboard import write_dashboard
+from pl_analytics.archive import archive_live_page
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", message="Skipping features without any observed values")
@@ -765,6 +766,11 @@ dashboard_path = write_dashboard(
            "Educational analysis, not betting advice.",
 )
 print(f"✓ Dashboard written to {dashboard_path.as_posix()} ({dashboard_path.stat().st_size / 1e6:.1f} MB)")
+
+# Gameweek picker: save this page as "after gameweek N" (only between gameweeks, so a copy never holds a half-played
+# week) and add the drop-down that switches between the latest page and every saved gameweek
+saved = archive_live_page("dashboard", LIVE_SEASON, 0 if gw_started else finished_gw)
+print("Saved gameweeks:", saved or "none yet")
 ''')
 code('''
 def md_table(df, floats="{:.2f}"):
